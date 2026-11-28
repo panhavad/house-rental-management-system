@@ -3,9 +3,8 @@
  * Pre-deployment security check. Run before every deployment (`npm run deploy`
  * runs it automatically through `predeploy`):
  *
- *   1. Dependency audit (`npm audit`) — fails on any critical advisory, and on
- *      high advisories in production dependencies that are not explicitly accepted
- *      below with a reason.
+ *   1. Dependency audit (`npm audit`) — fails on any high or critical advisory
+ *      in any dependency (production or development).
  *   2. Security test suite (`tests/security`).
  *   3. Live HTTP probes against a running instance (BASE_URL, default
  *      http://localhost:3000): security headers, access control on protected
@@ -25,52 +24,37 @@ const reportDir = path.join(root, "test-reports");
 mkdirSync(reportDir, { recursive: true });
 const BASE_URL = (process.env.BASE_URL || "http://localhost:3000").replace(/\/$/, "");
 
-/**
- * Advisories reviewed and accepted, with the reason. Only the Prisma CLI's own
- * config loader is affected (ReDoS / stack exhaustion on developer-supplied
- * config objects); it never processes user input, and the only fix is a breaking
- * Prisma 8 pre-release.
- */
-const ACCEPTED = new Map([
-  ["prisma", "CLI only; fix requires breaking Prisma 8 pre-release; never handles user input"],
-  ["@prisma/config", "CLI config loader; not reachable from requests"],
-  ["effect", "Transitive of @prisma/config; Schema.TemplateLiteral is not used with user input"],
-  ["deepmerge-ts", "Transitive of @prisma/config; merges static developer config only"],
-]);
-
 const checks = [];
 const record = (area, name, ok, detail = "") => checks.push({ area, name, ok, detail });
 
 // 1. Dependency audit ---------------------------------------------------------
-function audit(omitDev) {
-  const args = ["audit", "--json", ...(omitDev ? ["--omit=dev"] : [])];
-  const result = spawnSync(["npm", ...args].join(" "), { cwd: root, encoding: "utf8", shell: true });
-  try {
-    return JSON.parse(result.stdout);
-  } catch {
-    return null;
+// The audit service occasionally rate-limits (HTTP 429); retry a few times.
+function audit() {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const result = spawnSync("npm audit --json", { cwd: root, encoding: "utf8", shell: true });
+    try {
+      const parsed = JSON.parse(result.stdout);
+      if (parsed?.metadata?.vulnerabilities) return parsed;
+    } catch {
+      // fall through to retry
+    }
+    spawnSync(process.platform === "win32" ? "timeout /t 10 >nul" : "sleep 10", { shell: true });
   }
+  return null;
 }
-const fullAudit = audit(false);
-const prodAudit = audit(true);
-if (!fullAudit || !prodAudit) {
-  record("Dependencies", "npm audit ran", false, "npm audit did not return JSON (offline?)");
+const fullAudit = audit();
+if (!fullAudit) {
+  record("Dependencies", "npm audit ran", false, "npm audit did not return results (offline or rate-limited?)");
 } else {
-  const counts = fullAudit.metadata?.vulnerabilities ?? {};
-  record("Dependencies", "No critical advisories (all dependencies)", (counts.critical ?? 0) === 0, JSON.stringify(counts));
-  const prodHigh = Object.entries(prodAudit.vulnerabilities ?? {}).filter(
+  const counts = fullAudit.metadata.vulnerabilities;
+  const serious = Object.entries(fullAudit.vulnerabilities ?? {}).filter(
     ([, v]) => v.severity === "high" || v.severity === "critical"
   );
-  const unaccepted = prodHigh.filter(([name]) => !ACCEPTED.has(name));
   record(
     "Dependencies",
-    "No unaccepted high/critical advisories in production dependencies",
-    unaccepted.length === 0,
-    unaccepted.length
-      ? unaccepted.map(([n, v]) => `${n} (${v.severity})`).join(", ")
-      : prodHigh.length
-        ? `accepted: ${prodHigh.map(([n]) => `${n} - ${ACCEPTED.get(n)}`).join("; ")}`
-        : "none"
+    "No high or critical advisories (all dependencies)",
+    serious.length === 0,
+    serious.length ? serious.map(([n, v]) => `${n} (${v.severity})`).join(", ") : JSON.stringify(counts)
   );
 }
 

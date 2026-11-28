@@ -1,17 +1,17 @@
 # Test report
 
 - **Result:** PASS
-- **Date:** 2026-11-28T08:45:20.879Z
-- **Commit:** `e60a12b` (with uncommitted changes)
+- **Date:** 2026-11-28T09:04:42.791Z
+- **Commit:** `becb67b` (with uncommitted changes)
 - **Node.js:** v26.13.0
 
 ## Summary
 
 | Check | Result | Details | Time (s) |
 | --- | --- | --- | --- |
-| Type check (`tsc --noEmit`) | PASS | no errors | 8.5 |
-| Lint (`eslint src`) | PASS | 0 errors, 1 warning(s) | 33.6 |
-| Tests (`vitest`) | PASS | 45 passed, 0 failed, 0 skipped | 15.1 |
+| Type check (`tsc --noEmit`) | PASS | no errors | 16.1 |
+| Lint (`eslint src`) | PASS | 0 errors, 1 warning(s) | 20.5 |
+| Tests (`vitest`) | PASS | 45 passed, 0 failed, 0 skipped | 14.1 |
 
 ## Test files
 

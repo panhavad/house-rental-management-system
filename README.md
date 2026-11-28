@@ -999,7 +999,7 @@ and all Vitest suites, and saves the report in `test-reports/`. Before deploying
 | Type check (`tsc --noEmit`) | Pass |
 | Lint (`eslint src`) | Pass (0 errors, 1 pre-existing warning) |
 | Vitest | **45 passed, 0 failed** (5 files: unit 13, integration 15, security 17) |
-| Security check | **19 / 19 checks passed** |
+| Security check | **18 / 18 checks passed**, `npm audit`: 0 vulnerabilities |
 | Production build (`next build`) | Pass |
 
 Security testing before this release found and fixed:
@@ -1026,7 +1026,10 @@ Security testing before this release found and fixed:
 - **Default-workspace preference (low)** is saved only after the password is verified for that
   workspace.
 
-Accepted risk: 4 high advisories remain inside the Prisma CLI's own config loader (`effect`,
-`deepmerge-ts`); they never process request data and the only fix is a breaking Prisma 8
-pre-release. Full details are in `test-reports/TEST_REPORT.md` and
+- **Prisma CLI dependencies (high):** `effect` (ReDoS) and `deepmerge-ts` (stack exhaustion)
+  inside `@prisma/config` are pinned to fixed versions with npm `overrides` in `package.json`,
+  instead of a breaking Prisma 7/8 upgrade.
+
+`npm audit` now reports **0 vulnerabilities**, and the security check fails on any new high or
+critical advisory. Full details are in `test-reports/TEST_REPORT.md` and
 `test-reports/SECURITY_REPORT.md`.

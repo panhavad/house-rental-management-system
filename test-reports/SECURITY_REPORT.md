@@ -1,13 +1,12 @@
 # Security report
 
 - **Result:** PASS
-- **Date:** 2026-11-28T08:46:25.398Z
+- **Date:** 2026-11-28T09:05:53.374Z
 - **Target:** http://localhost:3000
 
 | Area | Check | Result | Details |
 | --- | --- | --- | --- |
-| Dependencies | No critical advisories (all dependencies) | PASS | {"info":0,"low":0,"moderate":0,"high":4,"critical":0,"total":4} |
-| Dependencies | No unaccepted high/critical advisories in production dependencies | PASS | accepted: @prisma/config - CLI config loader; not reachable from requests; deepmerge-ts - Transitive of @prisma/config; merges static developer config only; effect - Transitive of @prisma/config; Schema.TemplateLiteral is not used with user input; prisma - CLI only; fix requires breaking Prisma 8 pre-release; never handles user input |
+| Dependencies | No high or critical advisories (all dependencies) | PASS | {"info":0,"low":0,"moderate":0,"high":0,"critical":0,"total":0} |
 | Tests | Security test suite (tests/security) | PASS | 17 passed (17) |
 | Live | X-Content-Type-Options: nosniff | PASS |  |
 | Live | Clickjacking protection (X-Frame-Options / frame-ancestors) | PASS |  |
