@@ -49,7 +49,8 @@ ENV PORT=80
 ENV HOSTNAME=0.0.0.0
 
 RUN addgroup --system --gid 1001 nodejs \
-    && adduser --system --uid 1001 nextjs
+    && adduser --system --uid 1001 nextjs \
+    && apk add --no-cache su-exec
 
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=builder /app/.next ./.next
@@ -62,14 +63,15 @@ COPY docker-entrypoint.sh ./docker-entrypoint.sh
 # Normalize line endings in case the script was ever edited on Windows, then make it
 # executable; create the volume mount points with correct ownership up front. Docker
 # seeds a fresh named volume from the image's directory — including its ownership —
-# so these must exist and belong to `nextjs` before the volumes are created, or the
-# app couldn't write uploads / the maintenance flag into them.
+# so these must exist and belong to `nextjs` before the volumes are created.
 RUN sed -i 's/\r$//' ./docker-entrypoint.sh \
     && chmod +x ./docker-entrypoint.sh \
     && mkdir -p /app/data/uploads /app/data/maintenance \
     && chown -R nextjs:nodejs /app
 
-USER nextjs
+# The entrypoint starts as root only to repair ownership of existing volumes (older
+# releases left root-owned folders in them), then re-executes itself as `nextjs`
+# via su-exec. The app server itself never runs as root.
 EXPOSE 80
 
 ENTRYPOINT ["./docker-entrypoint.sh"]

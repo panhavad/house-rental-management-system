@@ -44,6 +44,18 @@ describe("deployment policy (docker-compose.yml / Dockerfile)", () => {
       expect(text.toLowerCase()).not.toMatch(/watchtower|autoupdate|auto-update/);
     }
   });
+
+  it("repairs volume ownership as root, then runs the app as nextjs", () => {
+    const entrypoint = read("docker-entrypoint.sh");
+    expect(dockerfile).toMatch(/apk add --no-cache su-exec/);
+    expect(dockerfile).not.toMatch(/^USER /m);
+    expect(entrypoint).toMatch(/if \[ "\$\(id -u\)" = "0" \]/);
+    expect(entrypoint).toMatch(/chown "\$APP_USER:\$APP_GROUP"/);
+    expect(entrypoint).toMatch(/exec su-exec "\$APP_USER" "\$0" "\$@"/);
+    // An unwritable maintenance directory (left root-owned by older releases) must not stop the app.
+    const maintenanceBlock = entrypoint.slice(entrypoint.indexOf("preparing maintenance directory"));
+    expect(maintenanceBlock.slice(0, maintenanceBlock.indexOf("migrate deploy"))).not.toMatch(/exit 1/);
+  });
 });
 
 describe("UI policy", () => {

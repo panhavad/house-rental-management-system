@@ -1,17 +1,17 @@
 # Test report
 
 - **Result:** PASS
-- **Date:** 2026-11-28T09:28:08.400Z
-- **Commit:** `114db5e` (with uncommitted changes)
+- **Date:** 2026-11-28T13:08:06.276Z
+- **Commit:** `d7d106f` (with uncommitted changes)
 - **Node.js:** v26.13.0
 
 ## Summary
 
 | Check | Result | Details | Time (s) |
 | --- | --- | --- | --- |
-| Type check (`tsc --noEmit`) | PASS | no errors | 8.0 |
-| Lint (`eslint src`) | PASS | 0 errors, 1 warning(s) | 26.6 |
-| Tests (`vitest`) | PASS | 48 passed, 0 failed, 0 skipped | 13.9 |
+| Type check (`tsc --noEmit`) | PASS | no errors | 13.1 |
+| Lint (`eslint src`) | PASS | 0 errors, 1 warning(s) | 28.1 |
+| Tests (`vitest`) | PASS | 49 passed, 0 failed, 0 skipped | 18.6 |
 
 ## Test files
 
@@ -20,7 +20,7 @@
 | `tests/integration/accounts.test.ts` | 15 | 0 |
 | `tests/security/auth-secret.test.ts` | 3 | 0 |
 | `tests/security/crypto-and-session.test.ts` | 7 | 0 |
-| `tests/security/policy.test.ts` | 10 | 0 |
+| `tests/security/policy.test.ts` | 11 | 0 |
 | `tests/unit/licensing-and-status.test.ts` | 8 | 0 |
 | `tests/unit/totp.test.ts` | 5 | 0 |
 
@@ -66,6 +66,7 @@
 - [pass] deployment policy (docker-compose.yml / Dockerfile) joins the external tunnel_net network
 - [pass] deployment policy (docker-compose.yml / Dockerfile) builds the app locally and never pulls a pre-built app image
 - [pass] deployment policy (docker-compose.yml / Dockerfile) contains no auto-updater
+- [pass] deployment policy (docker-compose.yml / Dockerfile) repairs volume ownership as root, then runs the app as nextjs
 - [pass] UI policy uses no emoji characters anywhere in the source
 - [pass] UI policy gives every labelled form field an icon
 - [pass] server action authorization finds the server action modules

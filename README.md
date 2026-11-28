@@ -526,9 +526,14 @@ restarting, the tunnel shows its own "origin unavailable" page for those few sec
 
 ### What the container does on every start
 
-`docker-entrypoint.sh` prepares the upload and maintenance directories, runs
-`prisma migrate deploy` (safe, non-interactive — only applies migrations that haven't run yet),
-enables SQLite write-ahead logging, then starts the server on port 80.
+`docker-entrypoint.sh` starts as root only to repair ownership of the data volumes (any file or
+folder not owned by the app user — for example the root-owned `maintenance` folder an older
+release left inside `db-data`), then re-executes itself as the unprivileged `nextjs` user with
+`su-exec`. As `nextjs` it checks the data and upload directories (the maintenance flag directory
+falls back to a temporary one with a warning if it is still not writable, since it is only a
+cache of a database setting), runs `prisma migrate deploy` (safe, non-interactive — only applies
+migrations that haven't run yet), enables SQLite write-ahead logging, then starts the server on
+port 80.
 
 ### Persistent data
 
@@ -541,7 +546,9 @@ enables SQLite write-ahead logging, then starts the server on port 80.
 > container, an optional `watchtower` container and a `maintenance-data` volume. They are no
 > longer used; after `docker compose up -d --build --remove-orphans` you can delete the old
 > volume with `docker volume rm <project>_maintenance-data`. The maintenance flag is rebuilt
-> from the database automatically.
+> from the database automatically, and the root-owned `maintenance` folder the old volume left
+> inside `db-data` is re-owned on the next start (this used to stop the container with
+> "/app/data/maintenance is not writable by nextjs").
 
 Back up the volumes before upgrading in production:
 
@@ -605,8 +612,9 @@ npm run docker:down:all # docker compose down: removes containers, keeps volumes
 - **Never reuse the local dev `.env`** for a real deployment. Always use a separate
   `.env.docker` with a freshly generated secret.
 - The image installs OS packages (`openssl`, `libc6-compat`) required by Prisma's query
-  engine and `sharp` on Alpine Linux, and runs as the unprivileged `nextjs` user (Compose sets
-  `net.ipv4.ip_unprivileged_port_start=0` so it can bind port 80).
+  engine and `sharp` on Alpine Linux, plus `su-exec`. The app server runs as the unprivileged
+  `nextjs` user (the entrypoint only uses root to fix volume ownership; Compose sets
+  `net.ipv4.ip_unprivileged_port_start=0` so `nextjs` can bind port 80).
 - During local development and testing use `npm run dev` rather than Docker — it is much
   lighter on the development machine.
 
@@ -1007,7 +1015,7 @@ and all Vitest suites, and saves the report in `test-reports/`. Before deploying
 | --- | --- |
 | Type check (`tsc --noEmit`) | Pass |
 | Lint (`eslint src`) | Pass (0 errors, 1 pre-existing warning) |
-| Vitest | **48 passed, 0 failed** (6 files: unit 13, integration 15, security 20) |
+| Vitest | **49 passed, 0 failed** (6 files: unit 13, integration 15, security 21) |
 | Security check | **18 / 18 checks passed**, `npm audit`: 0 vulnerabilities |
 | Production build (`next build`) | Pass |
 
