@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { auth } from "@/auth";
 import { readMaintenanceFlag } from "@/lib/maintenance-flag";
 
@@ -17,13 +17,20 @@ const MAINTENANCE_PATH = "/maintenance";
  * the Auth.js endpoints backing the sign-in form keep working too.)
  */
 function isMaintenanceExempt(pathname: string): boolean {
-  return pathname === MAINTENANCE_PATH || pathname === "/login";
+  return pathname === MAINTENANCE_PATH || pathname === "/login" || pathname === TWO_FACTOR_PATH;
 }
+
+/** Where a session waits until its authenticator-app code has been entered. */
+const TWO_FACTOR_PATH = "/two-factor";
+
+/** Public landing page; the page itself sends visitors to /login when it's disabled. */
+const LANDING_PATH = "/welcome";
 
 // Next.js 16 renamed `middleware.ts` -> `proxy.ts`; the exported function must
 // be named `proxy` (or be the default export). Runs on the Node.js runtime.
-// `auth()` here only verifies the JWT session cookie (no database access).
-export default auth(async (req) => {
+// `auth()` here verifies the JWT session cookie; the only database read is the
+// (briefly cached) Google SSO configuration used to build the Auth.js config.
+const authProxy = auth(async (req) => {
   const isLoggedIn = !!req.auth;
   const { pathname } = req.nextUrl;
   const isPublicAuthPage = pathname === "/login" || pathname === "/signup";
@@ -48,18 +55,27 @@ export default auth(async (req) => {
     return response;
   }
 
+  // First factor done, authenticator code outstanding: the only place to go is the
+  // code prompt. (Server-side guards enforce the same rule; this just routes.)
+  if (user?.twoFactorPending) {
+    if (pathname === TWO_FACTOR_PATH) return NextResponse.next();
+    return NextResponse.redirect(new URL(TWO_FACTOR_PATH, req.nextUrl));
+  }
+  if (pathname === TWO_FACTOR_PATH) {
+    return NextResponse.redirect(new URL(isLoggedIn ? "/" : "/login", req.nextUrl));
+  }
+
   // Platform-wide maintenance mode: everyone except the Super Admin is parked on
   // the maintenance notice, so a system update never races with other people's
   // writes. Checked before the sign-in redirect below so signed-out visitors are
   // told what's going on instead of being sent to a login form they can't use.
-  // The state is read from a small JSON file rather than the database — this runs
-  // on every request, and the file is also what the nginx container serves from
-  // while the app itself is stopped for the update.
+  // The state is read from a small JSON file rather than the database, because
+  // this runs on every request.
   if (user?.role !== "SUPER_ADMIN" && !isMaintenanceExempt(pathname)) {
     const maintenance = await readMaintenanceFlag();
     if (maintenance?.enabled) {
-      // A redirect rather than a rewrite: behind a reverse proxy (the nginx
-      // container, a tunnel, ...) the public host/port isn't the one the server
+      // A redirect rather than a rewrite: behind a reverse proxy (a tunnel, ...)
+      // the public host/port isn't the one the server
       // listens on, and Next.js then treats a rewritten absolute URL as an
       // *external* one and tries to fetch it over the network, which fails.
       // `?from=` remembers the page they wanted so the notice can send them back
@@ -79,6 +95,14 @@ export default auth(async (req) => {
     return NextResponse.next();
   }
 
+  if (pathname === LANDING_PATH) {
+    return NextResponse.next();
+  }
+
+  if (!isLoggedIn && pathname === "/") {
+    return NextResponse.redirect(new URL(LANDING_PATH, req.nextUrl));
+  }
+
   if (!isLoggedIn && pathname !== MAINTENANCE_PATH) {
     const loginUrl = new URL("/login", req.nextUrl);
     loginUrl.searchParams.set("callbackUrl", pathname);
@@ -87,6 +111,15 @@ export default auth(async (req) => {
 
   return NextResponse.next();
 });
+
+type ProxyHandler = (req: NextRequest, ev: NextFetchEvent) => Promise<Response | void> | Response | void;
+
+// With a lazily built Auth.js config (see auth.ts), `auth(handler)` resolves to the
+// wrapped handler asynchronously, so Next.js needs a real function to call.
+export default async function proxy(req: NextRequest, ev: NextFetchEvent) {
+  const handler = (await (authProxy as unknown as Promise<ProxyHandler> | ProxyHandler)) as ProxyHandler;
+  return handler(req, ev);
+}
 
 export const config = {
   matcher: [

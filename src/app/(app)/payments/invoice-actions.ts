@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { requireWorkspaceUser } from "@/lib/auth-guard";
+import { requireActiveWorkspaceUser } from "@/lib/auth-guard";
 import { getAppSettings } from "@/lib/currency";
 import { getWorkspacePaymentMethods } from "@/lib/payment-methods";
 import { generateInvoicePdf, type InvoicePaymentMethod } from "@/lib/invoice-pdf";
@@ -64,7 +64,7 @@ async function findTenantNameForPayment(roomId: string, month: string): Promise<
  * "download/print PDF" and "share as image" actions on the Payments page.
  */
 export async function prepareInvoice(paymentId: string): Promise<{ data: InvoiceViewData; pdfBase64: string } | { error: string }> {
-  const user = await requireWorkspaceUser();
+  const user = await requireActiveWorkspaceUser();
 
   const payment = await prisma.payment.findFirst({
     where: { id: paymentId, room: { apartment: { workspaceId: user.workspaceId } } },

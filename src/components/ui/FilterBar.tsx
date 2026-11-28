@@ -3,7 +3,7 @@
 import { ReactNode, createContext, useCallback, useContext, useState, useTransition } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { twMerge } from "tailwind-merge";
-import { Loader2, X } from "lucide-react";
+import { Building2, CalendarDays, ListFilter, Loader2, X } from "lucide-react";
 import { Input, Select } from "@/components/ui/Field";
 
 type FilterValues = Record<string, string | undefined>;
@@ -146,7 +146,9 @@ export function FilterSelect({
         setDraft(event.target.value);
         apply({ [name]: event.target.value });
       }}
-      className={className}
+      icon={ListFilter}
+      wrapperClassName={className}
+      className="w-full"
     >
       {children}
     </Select>
@@ -176,7 +178,9 @@ export function FilterMonth({
         setDraft(event.target.value);
         apply({ [name]: event.target.value });
       }}
-      className={className}
+      icon={CalendarDays}
+      wrapperClassName={className}
+      className="w-full"
     />
   );
 }
@@ -231,7 +235,9 @@ export function ApartmentRoomFilter({
       aria-label="Filter by apartment or room"
       value={draft}
       onChange={(event) => handleChange(event.target.value)}
-      className={className}
+      icon={Building2}
+      wrapperClassName={className}
+      className="w-full"
     >
       <option value="">All apartments &amp; rooms</option>
       {apartments.map((apartment) => (

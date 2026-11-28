@@ -2,14 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireWorkspaceUser } from "@/lib/auth-guard";
+import { requireActiveWorkspaceUser, getAccountState } from "@/lib/auth-guard";
 import { logActivity } from "@/lib/activity-log";
 import { parseBackupFile, restoreWorkspaceBackup } from "@/lib/backup";
 import type { RestoreState } from "@/components/ui/RestoreButton";
 
 /** Restores the signed-in admin's own workspace from an uploaded backup file. */
 export async function restoreOwnWorkspaceBackupAction(formData: FormData): Promise<RestoreState> {
-  const user = await requireWorkspaceUser();
+  const user = await requireActiveWorkspaceUser();
   if (user.role !== "ADMIN") redirect("/");
 
   const file = formData.get("file");
@@ -44,7 +44,16 @@ export async function restoreOwnWorkspaceBackupAction(formData: FormData): Promi
   }
 
   try {
-    await restoreWorkspaceBackup(parsed.data);
+    // Account restrictions always come from the live database for self-service restores.
+    const state = await getAccountState(user.id);
+    await restoreWorkspaceBackup(parsed.data, {
+      accountState: "preserve",
+      restoredBy: {
+        approvalStatus: state?.approvalStatus ?? "PENDING",
+        approvedAt: null,
+        expiresAt: state?.expiresAt ?? null,
+      },
+    });
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Restore failed." };
   }

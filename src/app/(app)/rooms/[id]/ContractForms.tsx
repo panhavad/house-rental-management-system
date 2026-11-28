@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Textarea } from "@/components/ui/Field";
-import { Ban, ShieldAlert, X, FilePlus2, Upload, Eye, PencilLine, AlertTriangle, User, Phone, Mail, IdCard, Users, DollarSign, Wallet, Droplets, Zap, CalendarDays, CalendarClock, Paperclip, StickyNote, MessageSquareWarning, KeyRound, FileText, ExternalLink, Loader2 } from "lucide-react";
+import { Ban, ShieldAlert, X, FilePlus2, Upload, Eye, PencilLine, AlertTriangle, User, Phone, Mail, IdCard, Globe, Users, DollarSign, Wallet, Droplets, Zap, CalendarDays, CalendarClock, Paperclip, StickyNote, MessageSquareWarning, KeyRound, FileText, ExternalLink, Loader2 } from "lucide-react";
 
 export function UploadDocumentForm({ action, label = "Add documents" }: { action: (formData: FormData) => void; label?: string }) {
   const [open, setOpen] = useState(false);
@@ -366,6 +366,9 @@ export function StartContractForm({
           </Field>
           <Field label="Tenant ID number" htmlFor="tenantIdNumber" icon={IdCard}>
             <Input id="tenantIdNumber" name="tenantIdNumber" />
+          </Field>
+          <Field label="Tenant nationality" htmlFor="tenantNationality" icon={Globe}>
+            <Input id="tenantNationality" name="tenantNationality" placeholder="e.g. Cambodian" />
           </Field>
           <Field label="Number of people staying" htmlFor="occupants" icon={Users} required>
             <Input id="occupants" name="occupants" type="number" min="1" step="1" defaultValue={1} required />

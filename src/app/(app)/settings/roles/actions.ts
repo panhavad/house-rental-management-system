@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { requireWorkspaceUser } from "@/lib/auth-guard";
+import { requireActiveWorkspaceUser } from "@/lib/auth-guard";
 import { PERMISSIONS } from "@/lib/rbac";
 import { logActivity } from "@/lib/activity-log";
 
@@ -16,7 +16,7 @@ const EDITABLE_ROLES: Role[] = ["MANAGER", "STAFF", "VIEWER"];
  * what's stored, so it's never editable here.
  */
 export async function updateRolePermissions(formData: FormData) {
-  const actor = await requireWorkspaceUser();
+  const actor = await requireActiveWorkspaceUser();
   if (actor.role !== "ADMIN") {
     throw new Error("Only administrators can manage role permissions.");
   }

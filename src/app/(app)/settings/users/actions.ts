@@ -4,9 +4,10 @@ import { revalidatePath } from "next/cache";
 import { hash } from "bcryptjs";
 import { Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { requirePermission, requireWorkspaceUser } from "@/lib/auth-guard";
+import { requirePermission, requireActiveWorkspaceUser } from "@/lib/auth-guard";
 import { PERMISSIONS } from "@/lib/rbac";
 import { logActivity } from "@/lib/activity-log";
+import type { ActionResult } from "@/components/ui/ActionForm";
 
 const WORKSPACE_ROLES: Role[] = ["ADMIN", "MANAGER", "STAFF", "VIEWER"];
 
@@ -28,8 +29,10 @@ export async function createUser(formData: FormData) {
   }
 
   const passwordHash = await hash(password, 10);
+  // A licensed admin can't mint accounts that outlive their own licence.
+  const creator = actor.impersonating ? null : await prisma.user.findUnique({ where: { id: actor.id } });
   const user = await prisma.user.create({
-    data: { name, email, passwordHash, role, workspaceId: actor.workspaceId },
+    data: { name, email, passwordHash, role, workspaceId: actor.workspaceId, expiresAt: creator?.expiresAt ?? null },
   });
 
   await logActivity({
@@ -69,7 +72,7 @@ export async function updateUserRole(userId: string, formData: FormData) {
 }
 
 export async function toggleUserActive(userId: string) {
-  const actor = await requireWorkspaceUser();
+  const actor = await requireActiveWorkspaceUser();
   if (actor.role !== "ADMIN") throw new Error("Only administrators can manage users.");
 
   const existing = await prisma.user.findFirst({ where: { id: userId, workspaceId: actor.workspaceId } });
@@ -91,4 +94,45 @@ export async function toggleUserActive(userId: string) {
   });
 
   revalidatePath("/settings/users");
+}
+
+/** Workspace administrators can reset the password of anyone else in their workspace. */
+export async function resetUserPassword(userId: string, _prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const actor = await requirePermission(PERMISSIONS.USERS_WRITE);
+  const existing = await prisma.user.findFirst({ where: { id: userId, workspaceId: actor.workspaceId } });
+  if (!existing) return { error: "User not found." };
+
+  const password = String(formData.get("password") ?? "");
+  if (password.length < 8) return { error: "The new password must be at least 8 characters." };
+
+  await prisma.user.update({ where: { id: userId }, data: { passwordHash: await hash(password, 10) } });
+  await logActivity({
+    workspaceId: actor.workspaceId,
+    entityType: "USER",
+    entityId: existing.id,
+    action: "USER_PASSWORD_RESET",
+    description: `User "${existing.name}"'s password was reset.`,
+    performedById: actor.id,
+  });
+  return { success: "Password reset." };
+}
+
+/** Permanently removes another user from this workspace (their activity history is kept, unattributed). */
+export async function removeUser(userId: string): Promise<ActionResult> {
+  const actor = await requirePermission(PERMISSIONS.USERS_WRITE);
+  const existing = await prisma.user.findFirst({ where: { id: userId, workspaceId: actor.workspaceId } });
+  if (!existing) return { error: "User not found." };
+  if (existing.id === actor.id) return { error: "You cannot remove your own account." };
+
+  await prisma.user.delete({ where: { id: userId } });
+  await logActivity({
+    workspaceId: actor.workspaceId,
+    entityType: "USER",
+    entityId: existing.id,
+    action: "USER_DELETED",
+    description: `User "${existing.name}" (${existing.email}) was removed.`,
+    performedById: actor.id,
+  });
+  revalidatePath("/settings/users");
+  return { success: "User removed." };
 }

@@ -1,0 +1,71 @@
+# Builds the production Docker image on every push to main and publishes it to the
+# GitHub Container Registry (ghcr.io/<owner>/<repo>). Servers running the
+# `autoupdate` Compose profile (Watchtower) poll that registry and swap the running
+# `app` container for the new image automatically — see "Automatic updates on git
+# push" in README.md.
+name: Publish Docker image
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    # Docs never end up in the image (.dockerignore excludes *.md), so don't
+    # trigger a redeploy for README-only commits.
+    paths-ignore:
+      - "**/*.md"
+  workflow_dispatch:
+
+# A newer push supersedes an in-flight build — only the latest commit gets deployed.
+concurrency:
+  group: docker-publish-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # `latest` tracks main (this is the tag Watchtower follows); every build also
+      # gets an immutable sha-<commit> tag so a bad release can be rolled back by
+      # pinning APP_IMAGE to the previous one. v* git tags produce semver tags.
+      - name: Compute image tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,format=short
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

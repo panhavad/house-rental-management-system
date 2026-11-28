@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
  * the moment the window ends.
  *
  * Keep it visually in sync with `renderMaintenanceHtml()` in
- * `src/lib/maintenance-flag.ts`, which is the static twin nginx serves while the
+ * `src/lib/maintenance-flag.ts`, the static twin written for when the
  * app container itself is stopped.
  */
 export default async function MaintenancePage({

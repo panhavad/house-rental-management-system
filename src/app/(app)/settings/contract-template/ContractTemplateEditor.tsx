@@ -69,9 +69,11 @@ export function ContractTemplateEditor({
     <form ref={formRef} key={initialContent} action={saveAction} className="flex flex-col gap-3">
       <Textarea
         name="content"
+        aria-label="Contract template"
         defaultValue={initialContent}
         rows={26}
         spellCheck={false}
+        icon={PencilLine}
         className="font-mono text-xs leading-relaxed"
       />
       <div className="flex flex-wrap items-center gap-2">

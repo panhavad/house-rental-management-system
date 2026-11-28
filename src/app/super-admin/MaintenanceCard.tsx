@@ -41,8 +41,7 @@ export function MaintenanceCard({
             <p className="mt-1 max-w-2xl text-sm text-slate-500">
               Locks every workspace user out of the app — they see a &ldquo;system is being
               updated&rdquo; page instead — while you run an update, a migration or a restore. You
-              keep full access the whole time, and the notice keeps being served even while the app
-              container itself is stopped.
+              keep full access the whole time.
             </p>
           </div>
           <span

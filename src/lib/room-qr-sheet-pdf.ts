@@ -10,6 +10,8 @@ import {
   selectFont,
   winAnsiSafe,
   formatDate,
+  measureText,
+  drawTextRun,
   type Cursor,
 } from "@/lib/pdf-layout";
 import type { Locale } from "@/lib/language-catalog";
@@ -90,7 +92,7 @@ function tokenize(cursor: Cursor, text: string, bold: boolean): Run[] {
 }
 
 function runsWidth(runs: Run[], size: number): number {
-  return runs.reduce((total, run) => total + run.font.widthOfTextAtSize(run.text, size), 0);
+  return runs.reduce((total, run) => total + measureText(run.font, run.text, size), 0);
 }
 
 function trimTrailingSpace(line: Run[]): Run[] {
@@ -106,7 +108,7 @@ function wrapRuns(tokens: Run[], size: number, maxWidth: number): Run[][] {
 
   for (const token of tokens) {
     const isSpace = /^\s+$/.test(token.text);
-    const tokenWidth = token.font.widthOfTextAtSize(token.text, size);
+    const tokenWidth = measureText(token.font, token.text, size);
     if (line.length > 0 && !isSpace && width + tokenWidth > maxWidth) {
       lines.push(trimTrailingSpace(line));
       line = [];
@@ -123,8 +125,8 @@ function wrapRuns(tokens: Run[], size: number, maxWidth: number): Run[][] {
 function drawRuns(page: PDFPage, runs: Run[], opts: { x: number; y: number; size: number; color: ReturnType<typeof rgb> }) {
   let x = opts.x;
   for (const run of runs) {
-    page.drawText(run.text, { x, y: opts.y, size: opts.size, font: run.font, color: opts.color });
-    x += run.font.widthOfTextAtSize(run.text, opts.size);
+    drawTextRun(page, run.text, { x, y: opts.y, size: opts.size, font: run.font, color: opts.color });
+    x += measureText(run.font, run.text, opts.size);
   }
 }
 

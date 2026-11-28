@@ -3,7 +3,8 @@
 // (HTML documents and React Server Component payloads) are never intercepted,
 // because buffering them through the cache stalls Next.js streaming and leaves
 // pages stuck on their loading skeleton.
-const CACHE_NAME = "rentalhrm-shell-v2";
+// Bump on changes to this file; activation deletes every other cache.
+const CACHE_NAME = "rentalhrm-shell-v3";
 const SHELL_ASSETS = ["/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -32,6 +33,8 @@ self.addEventListener("fetch", (event) => {
   // Leave streamed navigations and RSC payloads entirely to the browser.
   if (request.mode === "navigate" || request.destination === "document") return;
   if (request.headers.get("RSC") || url.searchParams.has("_rsc")) return;
+  // Live data (version checks, auth, exports) must never come from a cache.
+  if (url.pathname.startsWith("/api/")) return;
 
   event.respondWith(
     fetch(request)

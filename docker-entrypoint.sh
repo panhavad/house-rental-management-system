@@ -13,9 +13,7 @@ if [ ! -w "$UPLOADS_DIR" ]; then
   exit 1
 fi
 
-# Maintenance mode writes its flag file and the pre-rendered maintenance page here.
-# The nginx container mounts the same volume read-only and serves that page while
-# this container is stopped for an update, so users never see a connection error.
+# Maintenance mode writes its flag file (read by src/proxy.ts on every request) here.
 MAINTENANCE_DIR="${MAINTENANCE_DIR:-/app/data/maintenance}"
 echo "==> RentalHRM: preparing maintenance directory at ${MAINTENANCE_DIR}..."
 mkdir -p "$MAINTENANCE_DIR"

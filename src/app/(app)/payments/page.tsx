@@ -15,7 +15,7 @@ import { MarkPaidForm } from "@/app/(app)/payments/MarkPaidForm";
 import { InvoiceButtons } from "@/app/(app)/payments/InvoiceButtons";
 import { generateMissingInvoices, markPaid, markOverdue } from "@/app/(app)/payments/actions";
 import { currentMonth } from "@/lib/dates";
-import { FileText, AlertTriangle } from "lucide-react";
+import { FileText, AlertTriangle, CalendarDays } from "lucide-react";
 import { resolvePage, resolvePageSize, paginationSkipTake, PAGE_SIZE_COOKIE } from "@/lib/pagination";
 
 import { getAppSettings, formatMoney } from "@/lib/currency";
@@ -98,7 +98,15 @@ export default async function PaymentsPage({
 
         {canWrite ? (
           <form action={generateMissingInvoices} className="flex flex-col gap-2 sm:flex-row sm:items-end">
-            <Input name="month" type="month" defaultValue={currentMonth()} className="w-full sm:w-40" />
+            <Input
+              name="month"
+              type="month"
+              defaultValue={currentMonth()}
+              icon={CalendarDays}
+              aria-label="Invoice month"
+              wrapperClassName="w-full sm:w-44"
+              className="w-full"
+            />
             <Button type="submit" variant="secondary" icon={FileText}>
               Generate missing invoices
             </Button>

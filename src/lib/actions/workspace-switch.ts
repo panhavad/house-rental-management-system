@@ -2,9 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { Role } from "@prisma/client";
 import { auth, unstable_update } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { signSessionUpdate } from "@/lib/session-update";
 
 /**
  * Switches the signed-in user's active workspace to one of the workspaces
@@ -24,13 +24,8 @@ export async function switchWorkspaceAction(formData: FormData) {
   }
 
   await unstable_update({
-    user: {
-      id: target.userId,
-      role: target.role as Role,
-      workspaceId: target.workspaceId,
-      workspaceName: target.workspaceName,
-    },
-  });
+    signed: signSessionUpdate({ kind: "switch-workspace", userId: target.userId, workspaceId: target.workspaceId }),
+  } as Parameters<typeof unstable_update>[0]);
 
   revalidatePath("/", "layout");
   redirect("/");

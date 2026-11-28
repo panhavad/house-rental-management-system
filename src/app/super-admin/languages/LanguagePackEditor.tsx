@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Save, Search } from "lucide-react";
+import { Languages, Save, Search, Tags } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Input, Select } from "@/components/ui/Field";
+import { Input, Select, Textarea } from "@/components/ui/Field";
 import { LANGUAGE_CATALOG } from "@/lib/language-catalog";
 import { updateKhmerLanguagePackAction } from "@/app/super-admin/languages/actions";
 
@@ -30,19 +30,23 @@ export function LanguagePackEditor({ translations }: { translations: Record<stri
       <div className="sticky top-0 z-10 flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
         <label className="min-w-52 flex-1 text-sm font-medium text-slate-700">
           Search source or translation
-          <span className="relative mt-1 block">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" aria-hidden="true" />
+          <span className="mt-1 block">
             <Input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              className="pl-9"
+              icon={Search}
               placeholder="Search"
             />
           </span>
         </label>
         <label className="text-sm font-medium text-slate-700">
           Category
-          <Select value={category} onChange={(event) => setCategory(event.target.value)} className="mt-1">
+          <Select
+            value={category}
+            onChange={(event) => setCategory(event.target.value)}
+            icon={Tags}
+            wrapperClassName="mt-1"
+          >
             <option>All</option>
             {CATEGORIES.map((item) => <option key={item}>{item}</option>)}
           </Select>
@@ -73,12 +77,14 @@ export function LanguagePackEditor({ translations }: { translations: Record<stri
                   <input type="hidden" name="key" value={entry.key} />
                 </td>
                 <td className="px-4 py-2">
-                  <textarea
+                  <Textarea
                     name="value"
+                    aria-label={`Khmer translation: ${entry.key}`}
                     defaultValue={translations[entry.key] ?? ""}
                     rows={entry.key.length > 100 ? 3 : 1}
                     lang="km"
-                    className="w-full rounded-md border border-slate-300 px-3 py-2 font-sans text-sm text-slate-900 shadow-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
+                    icon={Languages}
+                    className="font-sans"
                   />
                 </td>
               </tr>

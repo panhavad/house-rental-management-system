@@ -33,7 +33,36 @@ function serverActionOrigins() {
   return [...hosts];
 }
 
+/**
+ * Response headers applied to every route.
+ * - Security hardening (no MIME sniffing, no framing by other sites, limited
+ *   referrer, camera only for the in-app QR scanner).
+ * - `sw.js` and the manifest are always revalidated so a deployment's new
+ *   service worker replaces the old one immediately instead of being served
+ *   from the HTTP cache. HTML/RSC responses are already `no-store` (dynamic) and
+ *   `/_next/static` assets are content-hashed, so nothing stale survives an update.
+ */
+async function headers() {
+  const security = [
+    { key: "X-Content-Type-Options", value: "nosniff" },
+    { key: "X-Frame-Options", value: "SAMEORIGIN" },
+    { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+    { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=()" },
+    // 'self' (not 'none'): contract/invoice PDFs are previewed in same-origin blob: iframes.
+    { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'" },
+  ];
+  const revalidate = [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }];
+
+  return [
+    { source: "/:path*", headers: security },
+    { source: "/sw.js", headers: revalidate },
+    { source: "/manifest.webmanifest", headers: revalidate },
+  ];
+}
+
 const nextConfig = {
+  poweredByHeader: false,
+  headers,
   experimental: {
     serverActions: {
       // Allows contract document uploads (PDF/image) up to 10MB.

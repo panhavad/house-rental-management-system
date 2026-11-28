@@ -215,6 +215,116 @@ export function parseBackupFile(text: string): ParsedBackup {
   throw new Error("This file doesn't look like a RentalHRM backup.");
 }
 
+export type RestoreOptions = {
+  /**
+   * "trust" (Super Admin restores): keep account state from the file.
+   * "preserve" (workspace admin restores): approval, expiry and 2FA state always
+   * come from the live database, never from the uploaded file, so editing a backup
+   * can't lift an account's restrictions; accounts that only exist in the file
+   * inherit the restoring admin's own approval/expiry and start without 2FA.
+   */
+  accountState?: "trust" | "preserve";
+  restoredBy?: { approvalStatus: string; approvedAt: Date | null; expiresAt: Date | null };
+};
+
+const RESTORABLE_ROLES = new Set(["ADMIN", "MANAGER", "STAFF", "VIEWER"]);
+
+function invalidBackup(detail: string): never {
+  throw new Error(`This backup file has been altered or is inconsistent (${detail}), so it can't be restored.`);
+}
+
+/**
+ * Backup files are user-supplied: every row is pinned to the workspace being
+ * restored, only workspace roles are accepted (never SUPER_ADMIN), and every
+ * cross-reference must point at another row of the same backup — otherwise an
+ * edited file could create a platform administrator or plant rows in another
+ * tenant's workspace.
+ */
+export async function sanitizeWorkspaceBackup(backup: WorkspaceBackup, options: RestoreOptions = {}): Promise<WorkspaceBackup> {
+  const workspaceId = backup.workspace.id;
+  if (typeof workspaceId !== "string" || !workspaceId) invalidBackup("missing workspace id");
+  const pin = <T extends { workspaceId: string | null }>(rows: T[] | undefined): T[] =>
+    (rows ?? []).map((row) => ({ ...row, workspaceId }));
+
+  const ids = <T extends { id: string }>(rows: T[]) => new Set(rows.map((row) => row.id));
+  const apartments = pin(backup.apartments);
+  const apartmentIds = ids(apartments);
+  const rooms = backup.rooms ?? [];
+  if (rooms.some((r) => !apartmentIds.has(r.apartmentId))) invalidBackup("room outside this workspace");
+  const roomIds = ids(rooms);
+  const facilities = pin(backup.facilities);
+  const facilityIds = ids(facilities);
+  const roomFacilities = backup.roomFacilities ?? [];
+  if (roomFacilities.some((rf) => !roomIds.has(rf.roomId) || !facilityIds.has(rf.facilityId))) {
+    invalidBackup("room facility outside this workspace");
+  }
+  const contracts = backup.contracts ?? [];
+  if (contracts.some((c) => !roomIds.has(c.roomId))) invalidBackup("contract outside this workspace");
+  const contractIds = ids(contracts);
+  const documents = backup.contractDocuments ?? [];
+  if (documents.some((d) => !contractIds.has(d.contractId))) invalidBackup("document outside this workspace");
+  const readings = backup.utilityReadings ?? [];
+  if (readings.some((r) => !roomIds.has(r.roomId))) invalidBackup("utility reading outside this workspace");
+  const readingIds = ids(readings);
+  const payments = backup.payments ?? [];
+  if (
+    payments.some(
+      (p) =>
+        !roomIds.has(p.roomId) ||
+        (p.contractId !== null && !contractIds.has(p.contractId)) ||
+        (p.utilityReadingId !== null && !readingIds.has(p.utilityReadingId))
+    )
+  ) {
+    invalidBackup("payment outside this workspace");
+  }
+  const activityLogs = pin(backup.activityLogs).map((log) => ({
+    ...log,
+    roomId: log.roomId && roomIds.has(log.roomId) ? log.roomId : null,
+  }));
+
+  let users = pin(backup.users);
+  if (users.some((u) => !RESTORABLE_ROLES.has(u.role))) invalidBackup("unsupported user role");
+
+  if (options.accountState === "preserve") {
+    const live = new Map(
+      (await prisma.user.findMany({ where: { workspaceId } })).map((u) => [u.id, u] as const)
+    );
+    const fallback = options.restoredBy ?? { approvalStatus: "PENDING", approvedAt: null, expiresAt: new Date() };
+    users = users.map((u) => {
+      const current = live.get(u.id);
+      return current
+        ? {
+            ...u,
+            approvalStatus: current.approvalStatus,
+            approvedAt: current.approvedAt,
+            expiresAt: current.expiresAt,
+            totpSecret: current.totpSecret,
+            totpEnabled: current.totpEnabled,
+          }
+        : { ...u, ...fallback, totpSecret: null, totpEnabled: false };
+    });
+  }
+
+  return {
+    ...backup,
+    appSetting: backup.appSetting ? { ...backup.appSetting, workspaceId } : null,
+    contractTemplate: backup.contractTemplate ? { ...backup.contractTemplate, workspaceId } : null,
+    paymentMethods: pin(backup.paymentMethods),
+    rolePermissions: pin(backup.rolePermissions).filter((p) => RESTORABLE_ROLES.has(p.role)),
+    users,
+    facilities,
+    utilityRates: pin(backup.utilityRates),
+    apartments,
+    rooms,
+    roomFacilities,
+    contracts,
+    contractDocuments: documents,
+    utilityReadings: readings,
+    payments,
+    activityLogs,
+  };
+}
+
 /**
  * Replaces everything currently stored for one workspace with the contents of
  * a backup, preserving every original ID (so restoring a workspace's own
@@ -227,7 +337,11 @@ export function parseBackupFile(text: string): ParsedBackup {
  * restored workspace to "<name> (copy)" (and picks a matching free URL name)
  * and reports that back as a warning, instead of failing outright.
  */
-export async function restoreWorkspaceBackup(backup: WorkspaceBackup): Promise<{ warning?: string }> {
+export async function restoreWorkspaceBackup(
+  untrusted: WorkspaceBackup,
+  options: RestoreOptions = {}
+): Promise<{ warning?: string }> {
+  const backup = await sanitizeWorkspaceBackup(untrusted, options);
   const workspaceId = backup.workspace.id;
 
   let finalName = backup.workspace.name;

@@ -5,6 +5,7 @@ import {
   readMaintenanceFlag,
   writeMaintenanceFlag,
 } from "@/lib/maintenance-flag";
+import { PLATFORM_SETTING_ID } from "@/lib/platform-settings";
 
 /**
  * Platform-wide maintenance mode.
@@ -14,14 +15,10 @@ import {
  * rebuild) can run without other users writing to the database at the same time.
  *
  * The `PlatformSetting` row is the source of truth; every write also refreshes
- * the on-disk mirror in `maintenance-flag.ts` that `proxy.ts` and the nginx
- * container read. Reads repair the mirror when the two ever disagree (e.g. after
+ * the on-disk mirror in `maintenance-flag.ts` that `proxy.ts` reads. Reads
+ * repair the mirror when the two ever disagree (e.g. after
  * a database restore that rolled the flag back), so the system is self-healing.
  */
-
-/** The single `PlatformSetting` row's fixed primary key. */
-const PLATFORM_SETTING_ID = "platform";
-
 export type MaintenanceSetting = MaintenanceState & {
   /** Id of the Super Admin who last flipped the switch, if known. */
   byId: string | null;

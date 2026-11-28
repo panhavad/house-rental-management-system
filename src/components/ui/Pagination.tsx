@@ -2,7 +2,7 @@
 
 import { useRouter, usePathname } from "next/navigation";
 import { useState, useTransition } from "react";
-import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, Rows3 } from "lucide-react";
 import { PAGE_SIZE_OPTIONS, PAGE_SIZE_COOKIE } from "@/lib/pagination";
 import { useLanguage } from "@/components/LanguageProvider";
 
@@ -55,6 +55,7 @@ export function Pagination({
     <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-center gap-2 text-sm text-slate-500">
         <span>{totalCount === 0 ? t("No results") : `${start}–${end} of ${totalCount}`}</span>
+        <Rows3 className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
         <select
           value={pageSize}
           onChange={handlePageSizeChange}

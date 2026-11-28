@@ -3,6 +3,7 @@
 # RentalHRM production image
 # - Next.js 16 (App Router) + Prisma 6 + SQLite
 # - Multi-stage build: install deps once, build with dev deps, run with prod-only deps
+# - Built locally from source only; no pre-built app image is pulled and nothing swaps it behind your back.
 # - The SQLite database file and uploaded contract documents are expected to live on
 #   mounted volumes (see docker-compose.yml) so they survive image rebuilds/restarts.
 ARG NODE_VERSION=20-alpine
@@ -19,7 +20,7 @@ WORKDIR /app
 # which take precedence over anything baked into the image.
 ENV DATABASE_URL="file:./build-placeholder.db"
 ENV AUTH_SECRET="build-placeholder-not-used-at-runtime"
-ENV NEXTAUTH_URL="http://localhost:3000"
+ENV NEXTAUTH_URL="http://localhost"
 
 ########## deps: install every dependency (needed to build) ##########
 FROM base AS deps
@@ -45,7 +46,8 @@ RUN npx prisma generate
 FROM base AS runner
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
-ENV PORT=3000
+# Listens on port 80 inside the container (never published on the host; see docker-compose.yml).
+ENV PORT=80
 ENV HOSTNAME=0.0.0.0
 
 RUN addgroup --system --gid 1001 nodejs \
@@ -70,7 +72,7 @@ RUN sed -i 's/\r$//' ./docker-entrypoint.sh \
     && chown -R nextjs:nodejs /app
 
 USER nextjs
-EXPOSE 3000
+EXPOSE 80
 
 ENTRYPOINT ["./docker-entrypoint.sh"]
 CMD ["npm", "run", "start"]

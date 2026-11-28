@@ -5,17 +5,14 @@ import path from "path";
  * The on-disk mirror of maintenance mode.
  *
  * The database (`PlatformSetting`, see `src/lib/maintenance.ts`) stays the source
- * of truth, but two consumers cannot reach it:
+ * of truth, but `src/proxy.ts` runs on every single request; a Prisma round-trip
+ * there would tax the (single-writer) SQLite connection for something that changes
+ * twice a year. It reads this small JSON file instead.
  *
- * 1. `src/proxy.ts` runs on every single request; a Prisma round-trip there would
- *    tax the (single-writer) SQLite connection for something that changes twice a
- *    year. It reads this small JSON file instead.
- * 2. The nginx container in `docker-compose.yml` keeps answering while the app
- *    container is stopped for an update — it has no database at all, so the
- *    ready-to-serve `maintenance.html` written here is what visitors get instead
- *    of a browser connection error.
+ * A standalone `maintenance.html` is also written next to it, so any static web
+ * server or tunnel error page placed in front of the app can serve the same notice
+ * while the app container is stopped for an update.
  *
- * Both files live in a directory that is shared with nginx as a Docker volume.
  * Nothing here imports Prisma, so `proxy.ts` stays free of the database client.
  */
 
@@ -31,7 +28,7 @@ export const MAINTENANCE_OFF: MaintenanceState = { enabled: false, message: null
 
 /**
  * Directory holding the mirror. Override with `MAINTENANCE_DIR` (Docker points it
- * at `/app/data/maintenance`, a volume nginx also mounts read-only). The default
+ * at `/app/data/maintenance` on the data volume). The default
  * keeps `npm run dev` / `npm run start` self-contained inside the project, next to
  * the other runtime data in `data/`.
  */
@@ -42,7 +39,7 @@ export const MAINTENANCE_DIR = process.env.MAINTENANCE_DIR
 /** Machine-readable state, read by `proxy.ts` on every request. */
 export const MAINTENANCE_STATE_FILE = path.join(MAINTENANCE_DIR, "state.json");
 
-/** Pre-rendered page nginx serves while the app container is down. */
+/** Standalone notice page for anything serving requests while the app is down. */
 export const MAINTENANCE_PAGE_FILE = path.join(MAINTENANCE_DIR, "maintenance.html");
 
 /** How long a read of the state file is reused before touching the disk again. */
@@ -80,10 +77,9 @@ export async function readMaintenanceFlag(): Promise<MaintenanceState | null> {
 }
 
 /**
- * Rewrites the mirror to match `state`. Also writes (or removes) the static page
- * nginx falls back to: it only exists while maintenance mode is on, so an
- * unplanned outage shows the neutral built-in "temporarily unavailable" page
- * rather than a stale, wrong "back at 9pm" note.
+ * Rewrites the mirror to match `state`. Also writes (or removes) the standalone
+ * notice page: it only exists while maintenance mode is on, so an unplanned outage
+ * never shows a stale, wrong "back at 9pm" note.
  */
 export async function writeMaintenanceFlag(state: MaintenanceState): Promise<void> {
   await mkdir(MAINTENANCE_DIR, { recursive: true });
@@ -108,7 +104,7 @@ function escapeHtml(value: string): string {
 }
 
 /**
- * Renders the standalone maintenance page served by nginx. Deliberately a single
+ * Renders the standalone maintenance page. Deliberately a single
  * self-contained HTML file with inline styles — it has to render correctly when
  * the app (and therefore every CSS/JS bundle it would link to) is unreachable.
  * Keep it visually in sync with `src/app/maintenance/page.tsx`.

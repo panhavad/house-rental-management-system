@@ -1,10 +1,34 @@
 "use server";
 
+import { headers } from "next/headers";
 import { AuthError } from "next-auth";
 import { signIn } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { findLoginCandidates, LoginCandidate } from "@/lib/login-candidates";
 import { SUPER_ADMIN_SELECTION, LoginCandidateOption, LoginState } from "@/app/login/login-types";
+import { consumeRateLimit, rateLimitMessage, resetRateLimit } from "@/lib/rate-limit";
+import { isGoogleSsoAvailable } from "@/lib/platform-settings";
+
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_ATTEMPTS_PER_EMAIL = 10;
+const LOGIN_ATTEMPTS_PER_IP = 50;
+
+async function clientIp(): Promise<string> {
+  const h = await headers();
+  return (
+    h.get("cf-connecting-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? h.get("x-real-ip") ?? "unknown"
+  );
+}
+
+/** Only same-site relative paths are accepted as post-login destinations. */
+function safeCallbackUrl(value: FormDataEntryValue | null): string {
+  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//") ? value : "/";
+}
+
+export async function googleSignInAction(formData: FormData) {
+  if (!(await isGoogleSsoAvailable())) return;
+  await signIn("google", { redirectTo: safeCallbackUrl(formData.get("callbackUrl")) });
+}
 
 function toOption(candidate: LoginCandidate): LoginCandidateOption {
   return candidate.kind === "super-admin"
@@ -18,13 +42,23 @@ function toOption(candidate: LoginCandidate): LoginCandidateOption {
       };
 }
 
+/** Sessions for accounts with 2FA land on the code prompt rather than bouncing through `/`. */
+async function postLoginDestination(selection: string, email: string, callbackUrl: string): Promise<string> {
+  const normalized = email.toLowerCase();
+  const user =
+    selection === SUPER_ADMIN_SELECTION
+      ? await prisma.user.findFirst({ where: { workspaceId: null, email: normalized, role: "SUPER_ADMIN" } })
+      : await prisma.user.findFirst({ where: { email: normalized, workspace: { slug: selection } } });
+  return user?.totpEnabled ? "/two-factor" : callbackUrl;
+}
+
 async function trySignIn(selection: string, email: string, password: string, callbackUrl: string): Promise<LoginState> {
   try {
     await signIn("credentials", {
       workspace: selection === SUPER_ADMIN_SELECTION ? "" : selection,
       email,
       password,
-      redirectTo: callbackUrl,
+      redirectTo: await postLoginDestination(selection, email, callbackUrl),
     });
     return {};
   } catch (error) {
@@ -58,27 +92,41 @@ export async function loginAction(_prevState: LoginState, formData: FormData): P
 
   const email = typeof emailField === "string" ? emailField.trim() : "";
   const password = typeof passwordField === "string" ? passwordField : "";
-  const callbackUrl = typeof callbackUrlField === "string" && callbackUrlField ? callbackUrlField : "/";
+  const callbackUrl = safeCallbackUrl(callbackUrlField);
 
   if (!email || !password) {
     return { error: "Email and password are required." };
+  }
+
+  // Brute-force protection: per account and per client address.
+  const emailKey = `login:${email.toLowerCase()}`;
+  const ipLimit = consumeRateLimit(`login-ip:${await clientIp()}`, LOGIN_ATTEMPTS_PER_IP, LOGIN_WINDOW_MS);
+  const emailLimit = consumeRateLimit(emailKey, LOGIN_ATTEMPTS_PER_EMAIL, LOGIN_WINDOW_MS);
+  if (!ipLimit.allowed || !emailLimit.allowed) {
+    return { error: rateLimitMessage(Math.max(ipLimit.retryAfterMs, emailLimit.retryAfterMs)) };
   }
 
   // Step 2: the user already picked a specific account from the list.
   if (typeof selectionField === "string" && selectionField) {
     // Must happen *before* signing in: on success, signIn() throws internally
     // to perform the redirect, so nothing after a successful call ever runs.
+    // Only saved once this password is verified for that very workspace.
     if (
       selectionField !== SUPER_ADMIN_SELECTION &&
       setDefaultField === "on" &&
       typeof selectionWorkspaceIdField === "string" &&
       selectionWorkspaceIdField
     ) {
-      await prisma.loginPreference.upsert({
-        where: { email: email.toLowerCase() },
-        update: { defaultWorkspaceId: selectionWorkspaceIdField },
-        create: { email: email.toLowerCase(), defaultWorkspaceId: selectionWorkspaceIdField },
-      });
+      const verified = (await findLoginCandidates(email, password)).some(
+        (c) => c.kind === "workspace" && c.workspaceId === selectionWorkspaceIdField && c.workspaceSlug === selectionField
+      );
+      if (verified) {
+        await prisma.loginPreference.upsert({
+          where: { email: email.toLowerCase() },
+          update: { defaultWorkspaceId: selectionWorkspaceIdField },
+          create: { email: email.toLowerCase(), defaultWorkspaceId: selectionWorkspaceIdField },
+        });
+      }
     }
 
     const result = await trySignIn(selectionField, email, password, callbackUrl);
@@ -102,6 +150,7 @@ export async function loginAction(_prevState: LoginState, formData: FormData): P
   if (candidates.length === 0) {
     return { error: "Invalid email or password." };
   }
+  resetRateLimit(emailKey);
 
   if (candidates.length === 1) {
     const only = candidates[0];

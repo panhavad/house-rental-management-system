@@ -11,6 +11,7 @@ import {
   drawField,
   formatDate,
   drawFooters,
+  drawTextRun,
   type Cursor,
 } from "@/lib/pdf-layout";
 import type { Locale } from "@/lib/language-catalog";
@@ -162,7 +163,7 @@ export async function generateInvoicePdf(data: InvoicePdfData): Promise<Uint8Arr
         const image = await cursor.doc.embedPng(method.qrImageBytes);
         cursor.page.drawImage(image, { x: MARGIN, y: cursor.y - qrSize, width: qrSize, height: qrSize });
         const scanLabel = t("Scan to pay");
-        cursor.page.drawText(scanLabel, {
+        drawTextRun(cursor.page, scanLabel, {
           x: MARGIN + qrSize + 10,
           y: cursor.y - qrSize / 2 - 5,
           size: 9,

@@ -2,7 +2,7 @@
  * Runs once, before the server starts handling requests.
  *
  * Maintenance mode keeps an on-disk mirror of its database flag (see
- * `src/lib/maintenance-flag.ts`) that `src/proxy.ts` and the nginx container read.
+ * `src/lib/maintenance-flag.ts`) that `src/proxy.ts` reads.
  * Syncing it here means the mirror is correct from the very first request after a
  * restart — including the case where the two could have drifted apart while the
  * server was down, e.g. a database restored from a backup taken in a different

@@ -2,14 +2,16 @@
 
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
-import { Rocket, Loader2, Mail, Lock, Building2, User } from "lucide-react";
+import { Rocket, Loader2, Mail, Lock, Building2, User, ShieldCheck } from "lucide-react";
 import { signupAction, SignupState } from "@/app/signup/actions";
 import { Field, Input } from "@/components/ui/Field";
+import { useLanguage } from "@/components/LanguageProvider";
 
 const initialState: SignupState = {};
 
-function SubmitButton() {
+function SubmitButton({ firstUser }: { firstUser: boolean }) {
   const { pending } = useFormStatus();
+  const { t } = useLanguage();
   return (
     <button
       type="submit"
@@ -18,22 +20,26 @@ function SubmitButton() {
     >
       {pending ? (
         <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+      ) : firstUser ? (
+        <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
       ) : (
         <Rocket className="h-4 w-4 shrink-0" aria-hidden="true" />
       )}
-      {pending ? "Creating your workspace…" : "Create my workspace"}
+      {pending ? t("Creating your account…") : firstUser ? t("Create administrator account") : t("Create my workspace")}
     </button>
   );
 }
 
-export function SignupForm() {
+export function SignupForm({ firstUser = false }: { firstUser?: boolean }) {
   const [state, formAction] = useActionState(signupAction, initialState);
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
-      <Field label="Workspace name" htmlFor="workspaceName" required icon={Building2}>
-        <Input id="workspaceName" name="workspaceName" required placeholder="Sunrise Rentals" />
-      </Field>
+      {firstUser ? null : (
+        <Field label="Workspace name" htmlFor="workspaceName" required icon={Building2}>
+          <Input id="workspaceName" name="workspaceName" required placeholder="Sunrise Rentals" />
+        </Field>
+      )}
       <Field label="Your name" htmlFor="adminName" required icon={User}>
         <Input id="adminName" name="adminName" required />
       </Field>
@@ -58,7 +64,7 @@ export function SignupForm() {
           {state.error}
         </p>
       ) : null}
-      <SubmitButton />
+      <SubmitButton firstUser={firstUser} />
     </form>
   );
 }

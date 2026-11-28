@@ -12,6 +12,103 @@
   color-scheme: light;
 }
 
+/*
+ * Dark mode. The UI is written with Tailwind's neutral `slate-*` / `white`
+ * utilities, which in Tailwind v4 all read CSS custom properties. Re-pointing
+ * those properties under `html.dark` flips every screen at once (light surfaces
+ * become dark, dark text becomes light) without touching each component, and
+ * new components inherit it automatically. Status tints (red/green/amber/...)
+ * get dark-surface equivalents; strong accent fills keep their brand colour.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+html.dark {
+  color-scheme: dark;
+  --color-white: oklch(21% 0.034 264);
+  --color-slate-50: oklch(16.5% 0.036 265);
+  --color-slate-100: oklch(27.9% 0.041 260.031);
+  --color-slate-200: oklch(33% 0.042 258);
+  --color-slate-300: oklch(42% 0.043 257.3);
+  --color-slate-400: oklch(62% 0.04 256.8);
+  --color-slate-500: oklch(72% 0.035 256.8);
+  --color-slate-600: oklch(80% 0.025 255);
+  --color-slate-700: oklch(88% 0.017 255.5);
+  --color-slate-800: oklch(93% 0.01 252);
+  --color-slate-900: oklch(97% 0.005 248);
+  --color-slate-950: oklch(99% 0.002 248);
+
+  --color-red-50: oklch(26% 0.06 22);
+  --color-red-100: oklch(30% 0.08 22);
+  --color-red-200: oklch(38% 0.1 22);
+  --color-red-300: oklch(46% 0.12 22);
+  --color-red-600: oklch(64% 0.2 25);
+  --color-red-700: oklch(80% 0.11 20);
+  --color-red-800: oklch(87% 0.07 18);
+
+  --color-green-50: oklch(26% 0.05 155);
+  --color-green-100: oklch(30% 0.07 155);
+  --color-green-200: oklch(38% 0.09 155);
+  --color-green-700: oklch(82% 0.13 155);
+  --color-green-800: oklch(88% 0.1 155);
+
+  --color-emerald-50: oklch(26% 0.05 165);
+
+  --color-amber-50: oklch(27% 0.05 70);
+  --color-amber-100: oklch(31% 0.07 70);
+  --color-amber-200: oklch(40% 0.09 70);
+  --color-amber-300: oklch(50% 0.11 70);
+  --color-amber-700: oklch(85% 0.14 85);
+  --color-amber-800: oklch(90% 0.12 90);
+  --color-amber-900: oklch(93% 0.08 95);
+
+  --color-sky-50: oklch(27% 0.05 237);
+  --color-sky-200: oklch(40% 0.08 237);
+  --color-sky-800: oklch(88% 0.08 237);
+
+  --color-blue-50: oklch(27% 0.05 260);
+  --color-blue-100: oklch(31% 0.07 260);
+  --color-blue-200: oklch(40% 0.09 260);
+  --color-blue-700: oklch(80% 0.11 255);
+  --color-blue-900: oklch(90% 0.06 255);
+}
+
+/* White text on a coloured fill (danger/confirm buttons, badges) must stay white. */
+html.dark
+  .text-white:is(
+    [class*="bg-red-"],
+    [class*="bg-green-"],
+    [class*="bg-emerald-"],
+    [class*="bg-sky-"],
+    [class*="bg-blue-"],
+    [class*="bg-amber-6"]
+  ) {
+  color: #fff;
+}
+
+html.dark img {
+  color-scheme: light;
+}
+
+/*
+ * Surfaces that are dark by design in both themes (the Super Admin header) keep
+ * the original palette so they don't get inverted into a light bar.
+ */
+html.dark .theme-fixed {
+  color-scheme: dark;
+  --color-white: #fff;
+  --color-slate-50: oklch(98.4% 0.003 247.858);
+  --color-slate-100: oklch(96.8% 0.007 247.896);
+  --color-slate-200: oklch(92.9% 0.013 255.508);
+  --color-slate-300: oklch(86.9% 0.022 252.894);
+  --color-slate-400: oklch(70.4% 0.04 256.788);
+  --color-slate-500: oklch(55.4% 0.046 257.417);
+  --color-slate-600: oklch(44.6% 0.043 257.281);
+  --color-slate-700: oklch(37.2% 0.044 257.287);
+  --color-slate-800: oklch(27.9% 0.041 260.031);
+  --color-slate-900: oklch(20.8% 0.042 265.755);
+  --color-slate-950: oklch(12.9% 0.042 264.695);
+}
+
 body {
   min-height: 100vh;
 }

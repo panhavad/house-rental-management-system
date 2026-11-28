@@ -43,6 +43,9 @@ export async function duplicateWorkspace(
             workspaceId: workspace.id,
             currency: snapshot.appSetting.currency,
             exchangeRate: snapshot.appSetting.exchangeRate,
+            landlordName: snapshot.appSetting.landlordName,
+            landlordNationality: snapshot.appSetting.landlordNationality,
+            landlordIdNumber: snapshot.appSetting.landlordIdNumber,
           },
         });
       }
@@ -166,6 +169,7 @@ export async function duplicateWorkspace(
             tenantPhone: contract.tenantPhone,
             tenantEmail: contract.tenantEmail,
             tenantIdNumber: contract.tenantIdNumber,
+            tenantNationality: contract.tenantNationality,
             occupants: contract.occupants,
             rentalFee: contract.rentalFee,
             deposit: contract.deposit,

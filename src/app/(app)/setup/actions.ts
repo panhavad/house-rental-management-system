@@ -3,13 +3,13 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { requireWorkspaceUser } from "@/lib/auth-guard";
+import { requireActiveWorkspaceUser } from "@/lib/auth-guard";
 import { logActivity } from "@/lib/activity-log";
 import { Currency } from "@prisma/client";
 
 /** Every setup action is gated the same way: signed in, and an admin of the workspace being set up. */
 async function requireSetupAdmin() {
-  const user = await requireWorkspaceUser();
+  const user = await requireActiveWorkspaceUser();
   if (user.role !== "ADMIN") {
     redirect("/");
   }

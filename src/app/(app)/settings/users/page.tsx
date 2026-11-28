@@ -9,9 +9,10 @@ import { Button } from "@/components/ui/Button";
 import { SubmitStatusButton } from "@/components/ui/SubmitStatusButton";
 import { Badge } from "@/components/ui/Badge";
 import { Pagination } from "@/components/ui/Pagination";
-import { createUser, updateUserRole, toggleUserActive } from "@/app/(app)/settings/users/actions";
+import { createUser, updateUserRole, toggleUserActive, resetUserPassword, removeUser } from "@/app/(app)/settings/users/actions";
+import { ActionForm } from "@/components/ui/ActionForm";
 import { redirect } from "next/navigation";
-import { UserPlus, Save, UserCheck, UserX, User, Mail, Lock, ShieldCheck } from "lucide-react";
+import { UserPlus, Save, UserCheck, UserX, User, Mail, Lock, ShieldCheck, Settings2, KeyRound, Trash2 } from "lucide-react";
 import { resolvePage, resolvePageSize, paginationSkipTake, PAGE_SIZE_COOKIE } from "@/lib/pagination";
 
 export default async function UsersPage({
@@ -93,7 +94,7 @@ export default async function UsersPage({
                 <td className="px-5 py-3 text-slate-600">{u.email}</td>
                 <td className="px-5 py-3">
                   <form action={updateUserRole.bind(null, u.id)} className="flex items-center gap-2">
-                    <Select name="role" defaultValue={u.role} className="w-36">
+                    <Select name="role" defaultValue={u.role} icon={ShieldCheck} wrapperClassName="w-40" className="w-full">
                       <option value="ADMIN">{ROLE_LABELS.ADMIN}</option>
                       <option value="MANAGER">{ROLE_LABELS.MANAGER}</option>
                       <option value="STAFF">{ROLE_LABELS.STAFF}</option>
@@ -115,6 +116,7 @@ export default async function UsersPage({
                   {u.id === user.id ? (
                     <span className="text-xs text-slate-400">You</span>
                   ) : (
+                    <div className="flex flex-col gap-2">
                     <form action={toggleUserActive.bind(null, u.id)}>
                       <SubmitStatusButton
                         type="submit"
@@ -132,6 +134,41 @@ export default async function UsersPage({
                         {u.isActive ? "Deactivate" : "Activate"}
                       </SubmitStatusButton>
                     </form>
+                    <details className="text-xs">
+                      <summary className="inline-flex cursor-pointer items-center gap-1 text-slate-500 hover:text-slate-700">
+                        <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        More
+                      </summary>
+                      <div className="mt-2 flex flex-col gap-2">
+                        <ActionForm action={resetUserPassword.bind(null, u.id)} className="flex flex-col gap-1.5">
+                          <Field label="New password" htmlFor={`pw-${u.id}`} icon={Lock}>
+                            <Input
+                              id={`pw-${u.id}`}
+                              name="password"
+                              type="password"
+                              minLength={8}
+                              autoComplete="new-password"
+                              required
+                              className="w-44 py-1 text-xs"
+                            />
+                          </Field>
+                          <div>
+                            <Button type="submit" variant="secondary" icon={KeyRound} className="px-2.5 py-1 text-xs">
+                              Reset password
+                            </Button>
+                          </div>
+                        </ActionForm>
+                        <ActionForm
+                          action={removeUser.bind(null, u.id)}
+                          confirmMessage="Permanently remove this user? This cannot be undone."
+                        >
+                          <Button type="submit" variant="danger" icon={Trash2} className="px-2.5 py-1 text-xs">
+                            Remove user
+                          </Button>
+                        </ActionForm>
+                      </div>
+                    </details>
+                    </div>
                   )}
                 </td>
               </tr>

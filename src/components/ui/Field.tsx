@@ -45,14 +45,47 @@ export function Field({
   );
 }
 
-export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={twMerge(FIELD_CLASSES, props.className)} />;
+type InFieldIcon = {
+  /** Renders the icon inside the control, for inputs that aren't wrapped in a labelled `Field`. */
+  icon?: LucideIcon;
+  /** Classes for the positioning wrapper (only used with `icon`), e.g. a width. */
+  wrapperClassName?: string;
+};
+
+function withIcon(Icon: LucideIcon | undefined, wrapperClassName: string | undefined, control: ReactNode, top = false) {
+  if (!Icon) return control;
+  return (
+    <span className={twMerge("relative block", wrapperClassName)}>
+      <Icon
+        className={`pointer-events-none absolute left-3 h-4 w-4 text-slate-400 ${top ? "top-2.5" : "top-1/2 -translate-y-1/2"}`}
+        aria-hidden="true"
+      />
+      {control}
+    </span>
+  );
 }
 
-export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...props} className={twMerge(FIELD_CLASSES, props.className)} />;
+export function Input({ icon, wrapperClassName, ...props }: InputHTMLAttributes<HTMLInputElement> & InFieldIcon) {
+  return withIcon(
+    icon,
+    wrapperClassName,
+    <input {...props} className={twMerge(FIELD_CLASSES, icon ? "pl-9" : undefined, props.className)} />
+  );
 }
 
-export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea {...props} className={twMerge(FIELD_CLASSES, props.className)} />;
+export function Select({ icon, wrapperClassName, ...props }: SelectHTMLAttributes<HTMLSelectElement> & InFieldIcon) {
+  return withIcon(
+    icon,
+    wrapperClassName,
+    <select {...props} className={twMerge(FIELD_CLASSES, icon ? "pl-9" : undefined, props.className)} />
+  );
+}
+
+export function Textarea({ icon, wrapperClassName, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & InFieldIcon) {
+  return withIcon(
+    icon,
+    wrapperClassName,
+    <textarea {...props} className={twMerge(FIELD_CLASSES, icon ? "pl-9" : undefined, props.className)} />,
+    true
+  );
 }

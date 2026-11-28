@@ -19,6 +19,8 @@ declare module "next-auth" {
       workspaceName: string | null;
       /** Every workspace (besides the active one) this same login can switch into without re-entering a password. */
       availableWorkspaces: AvailableWorkspace[];
+      /** Signed in with the first factor, but the authenticator-app code is still outstanding. */
+      twoFactorPending: boolean;
     } & DefaultSession["user"];
   }
 
@@ -37,5 +39,6 @@ declare module "next-auth/jwt" {
     workspaceId?: string | null;
     workspaceName?: string | null;
     availableWorkspaces?: AvailableWorkspace[];
+    twoFactorPending?: boolean;
   }
 }

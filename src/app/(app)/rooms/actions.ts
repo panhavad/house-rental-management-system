@@ -3,12 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect, notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { requirePermission, requireWorkspaceUser } from "@/lib/auth-guard";
+import { requirePermission, requireActiveWorkspaceUser } from "@/lib/auth-guard";
 import { PERMISSIONS } from "@/lib/rbac";
 import { logActivity } from "@/lib/activity-log";
 import { saveContractDocuments, saveGeneratedContractPdf, deleteContractDocumentFiles } from "@/lib/contract-document";
 import { generateContractAgreementPdf, type ContractPdfData } from "@/lib/contract-pdf";
-import { getWorkspaceContractTemplate } from "@/lib/contract-template";
+import { getWorkspaceContractTemplate, getContractLeaseContext } from "@/lib/contract-template";
 import { getAppSettings } from "@/lib/currency";
 import { getActiveLanguage } from "@/lib/language";
 
@@ -183,6 +183,7 @@ type ContractFormFields = {
   tenantPhone: string | null;
   tenantEmail: string | null;
   tenantIdNumber: string | null;
+  tenantNationality: string | null;
   occupants: number;
   rentalFee: number;
   deposit: number;
@@ -203,6 +204,7 @@ function parseContractFormFields(formData: FormData): ContractFormFields {
   const tenantPhone = String(formData.get("tenantPhone") ?? "").trim() || null;
   const tenantEmail = String(formData.get("tenantEmail") ?? "").trim() || null;
   const tenantIdNumber = String(formData.get("tenantIdNumber") ?? "").trim() || null;
+  const tenantNationality = String(formData.get("tenantNationality") ?? "").trim() || null;
   const occupants = Math.max(1, Number(formData.get("occupants") ?? 1));
   const rentalFee = Number(formData.get("rentalFee") ?? 0);
   const deposit = Number(formData.get("deposit") ?? 0);
@@ -230,6 +232,7 @@ function parseContractFormFields(formData: FormData): ContractFormFields {
     tenantPhone,
     tenantEmail,
     tenantIdNumber,
+    tenantNationality,
     occupants,
     rentalFee,
     deposit,
@@ -275,12 +278,17 @@ async function buildContractPdfData(opts: {
   /** Defaults to now; pass the contract's creation date when re-rendering an already-started contract. */
   generatedAt?: Date;
 }): Promise<ContractPdfData> {
-  const [settings, language] = await Promise.all([getAppSettings(opts.workspaceId), getActiveLanguage()]);
+  const [settings, language, leaseContext] = await Promise.all([
+    getAppSettings(opts.workspaceId),
+    getActiveLanguage(),
+    getContractLeaseContext(opts.workspaceId),
+  ]);
   return {
     contract: { id: opts.contractId, ...opts.fields },
     room: { name: opts.room.name, type: opts.room.type, size: opts.room.size, floor: opts.room.floor },
     apartment: { name: opts.room.apartment.name, address: opts.room.apartment.address },
     workspaceName: opts.workspaceName,
+    ...leaseContext,
     facilityNames: opts.room.facilities.map((f) => f.facility.name),
     settings,
     preparedByName: opts.preparedByName,
@@ -337,7 +345,7 @@ export async function reviewContract(
   roomId: string,
   contractId: string
 ): Promise<{ pdfBase64: string } | { error: string }> {
-  const user = await requireWorkspaceUser();
+  const user = await requireActiveWorkspaceUser();
   const room = await findContractRoom(roomId, user.workspaceId);
   const contract = await prisma.contract.findFirst({ where: { id: contractId, roomId } });
   if (!contract) return { error: "This contract could not be found." };

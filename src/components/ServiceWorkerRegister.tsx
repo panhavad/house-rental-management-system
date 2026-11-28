@@ -11,9 +11,14 @@ export function ServiceWorkerRegister() {
   useEffect(() => {
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
 
-    navigator.serviceWorker.register("/sw.js").catch(() => {
-      // Ignore registration failures (e.g. unsupported browser, insecure origin).
-    });
+    navigator.serviceWorker
+      // `updateViaCache: "none"` makes the browser re-fetch sw.js itself on every
+      // check, so a new deployment's worker replaces the old one immediately.
+      .register("/sw.js", { updateViaCache: "none" })
+      .then((registration) => registration.update())
+      .catch(() => {
+        // Ignore registration failures (e.g. unsupported browser, insecure origin).
+      });
   }, []);
 
   return null;
