@@ -13,13 +13,11 @@ FROM node:${NODE_VERSION} AS base
 RUN apk add --no-cache openssl libc6-compat
 WORKDIR /app
 # `prisma generate` requires DATABASE_URL to be set (it validates the datasource
-# block, even though generate itself never connects to it), and NextAuth validates
-# AUTH_SECRET/NEXTAUTH_URL exist as soon as its module is loaded (which happens while
-# `next build` collects route data). None of these placeholders are ever used to
-# serve real traffic — docker-compose always supplies the real values at run time,
-# which take precedence over anything baked into the image.
+# block, even though generate itself never connects to it). These placeholders are
+# never used to serve real traffic — docker-compose supplies the real values at run
+# time. No AUTH_SECRET is baked into the image: when none is supplied, the app
+# generates one on first start and keeps it on the data volume.
 ENV DATABASE_URL="file:./build-placeholder.db"
-ENV AUTH_SECRET="build-placeholder-not-used-at-runtime"
 ENV NEXTAUTH_URL="http://localhost"
 
 ########## deps: install every dependency (needed to build) ##########

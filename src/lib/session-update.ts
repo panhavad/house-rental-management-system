@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { getAuthSecret } from "@/lib/auth-secret";
 
 /**
  * Auth.js lets *any* signed-in browser POST `/api/auth/session` with arbitrary
@@ -18,9 +19,7 @@ export type SessionUpdatePayload =
 export type SignedSessionUpdate = { payload: SessionUpdatePayload; issuedAt: number; signature: string };
 
 function sign(body: string): string {
-  const secret = process.env.AUTH_SECRET;
-  if (!secret) throw new Error("AUTH_SECRET is not set.");
-  return createHmac("sha256", `rentalhrm:session-update:${secret}`).update(body).digest("base64url");
+  return createHmac("sha256", `rentalhrm:session-update:${getAuthSecret()}`).update(body).digest("base64url");
 }
 
 export function signSessionUpdate(payload: SessionUpdatePayload, now: number = Date.now()): SignedSessionUpdate {

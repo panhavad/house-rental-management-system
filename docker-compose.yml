@@ -23,7 +23,10 @@ services:
       # SQLite permits only one writer. Keep Prisma on one connection so bursts
       # of server-rendered requests queue instead of competing until P1008.
       DATABASE_URL: "file:/app/data/prod.db?connection_limit=1"
-      AUTH_SECRET: "${AUTH_SECRET:?Set AUTH_SECRET in .env.docker — see .env.docker.example}"
+      # Optional. When empty, the app generates a strong secret on first start and
+      # keeps it in /app/data/.auth-secret on the db-data volume (see src/lib/auth-secret.ts).
+      AUTH_SECRET: "${AUTH_SECRET:-}"
+      DATA_DIR: "/app/data"
       NEXTAUTH_URL: "${NEXTAUTH_URL:-http://localhost}"
       ALLOW_SELF_SIGNUP: "${ALLOW_SELF_SIGNUP:-false}"
       # Uploaded files are stored here (a persistent volume) and served by the

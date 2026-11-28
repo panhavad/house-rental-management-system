@@ -1,8 +1,9 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { getAuthSecret } from "@/lib/auth-secret";
 
 /**
  * Symmetric encryption for secrets stored in the database (Google client secret,
- * TOTP seeds). AES-256-GCM with a key derived from AUTH_SECRET, so a leaked
+ * TOTP seeds). AES-256-GCM with a key derived from the auth secret, so a leaked
  * database file alone does not reveal them.
  *
  * Format: `v1:<iv>:<tag>:<ciphertext>` (base64url parts).
@@ -10,9 +11,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
 const PREFIX = "v1";
 
 function key(): Buffer {
-  const secret = process.env.AUTH_SECRET;
-  if (!secret) throw new Error("AUTH_SECRET must be set to encrypt stored secrets.");
-  return createHash("sha256").update(`rentalhrm:secret-box:${secret}`).digest();
+  return createHash("sha256").update(`rentalhrm:secret-box:${getAuthSecret()}`).digest();
 }
 
 export function sealSecret(plain: string): string {

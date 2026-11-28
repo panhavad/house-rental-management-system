@@ -1,23 +1,24 @@
 # Test report
 
 - **Result:** PASS
-- **Date:** 2026-11-28T09:04:42.791Z
-- **Commit:** `becb67b` (with uncommitted changes)
+- **Date:** 2026-11-28T09:28:08.400Z
+- **Commit:** `114db5e` (with uncommitted changes)
 - **Node.js:** v26.13.0
 
 ## Summary
 
 | Check | Result | Details | Time (s) |
 | --- | --- | --- | --- |
-| Type check (`tsc --noEmit`) | PASS | no errors | 16.1 |
-| Lint (`eslint src`) | PASS | 0 errors, 1 warning(s) | 20.5 |
-| Tests (`vitest`) | PASS | 45 passed, 0 failed, 0 skipped | 14.1 |
+| Type check (`tsc --noEmit`) | PASS | no errors | 8.0 |
+| Lint (`eslint src`) | PASS | 0 errors, 1 warning(s) | 26.6 |
+| Tests (`vitest`) | PASS | 48 passed, 0 failed, 0 skipped | 13.9 |
 
 ## Test files
 
 | File | Passed | Failed |
 | --- | --- | --- |
 | `tests/integration/accounts.test.ts` | 15 | 0 |
+| `tests/security/auth-secret.test.ts` | 3 | 0 |
 | `tests/security/crypto-and-session.test.ts` | 7 | 0 |
 | `tests/security/policy.test.ts` | 10 | 0 |
 | `tests/unit/licensing-and-status.test.ts` | 8 | 0 |
@@ -42,6 +43,12 @@
 - [pass] backup restore cannot be used to escalate (security review fix) pins every row to the restored workspace
 - [pass] backup restore cannot be used to escalate (security review fix) rejects rows that reference another workspace's data
 - [pass] backup restore cannot be used to escalate (security review fix) keeps live expiry/approval/2FA state for self-service restores
+
+### tests/security/auth-secret.test.ts
+
+- [pass] AUTH_SECRET resolution uses AUTH_SECRET from the environment when set
+- [pass] AUTH_SECRET resolution generates and persists a secret when AUTH_SECRET is missing
+- [pass] AUTH_SECRET resolution treats the template placeholders as not set
 
 ### tests/security/crypto-and-session.test.ts
 

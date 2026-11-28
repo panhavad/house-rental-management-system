@@ -8,6 +8,7 @@ import { getGoogleSsoConfig } from "@/lib/platform-settings";
 import { ensureGoogleAccount, identityForVerifiedEmail } from "@/lib/auth-identity";
 import { verifySessionUpdate } from "@/lib/session-update";
 import { consumeRateLimit } from "@/lib/rate-limit";
+import { getAuthSecret } from "@/lib/auth-secret";
 
 type AvailableWorkspaces = Session["user"]["availableWorkspaces"];
 
@@ -111,6 +112,7 @@ async function buildConfig(): Promise<NextAuthConfig> {
   const google = await getGoogleSsoConfig();
 
   return {
+    secret: getAuthSecret(),
     // Required for self-hosted deployments (Docker, VPS, custom domains, etc.) —
     // without this, Auth.js only trusts a small list of known hosting providers and
     // rejects every request with an "UntrustedHost" error outside of local dev.

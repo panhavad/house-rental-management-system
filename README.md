@@ -250,7 +250,8 @@ AUTH_SECRET="<generate a long random string>"
 NEXTAUTH_URL="https://your-domain.com"
 ```
 
-Generate `AUTH_SECRET` in PowerShell:
+Generate `AUTH_SECRET` in PowerShell (optional — if it's left out, the app generates one on
+first start and stores it in `data/.auth-secret`; see "Environment variables"):
 
 ```powershell
 $bytes = New-Object byte[](32)
@@ -390,9 +391,14 @@ ALLOW_SELF_SIGNUP="true"
   Super Admin's **Users** page or **New workspace** button, making
   every user in the system one the Super Admin explicitly created. (On a brand-new database
   `/signup` is always available so the first administrator can be created.)
-- `AUTH_SECRET` — signs sessions and also derives the key that encrypts stored secrets (the
-  Google client secret and 2FA seeds). Rotating it signs everyone out, and means re-entering the
-  Google client secret and users re-enrolling 2FA.
+- `AUTH_SECRET` — **optional.** Signs sessions and derives the key that encrypts stored secrets
+  (the Google client secret and 2FA seeds). When it is unset or still a template placeholder,
+  the app generates a strong random secret on first start and keeps it in
+  `<DATA_DIR>/.auth-secret` (`data/.auth-secret` locally, `/app/data/.auth-secret` on the Docker
+  data volume), so sessions survive restarts. Set it explicitly only if you want to manage it
+  yourself (e.g. several servers sharing one database). Changing or deleting it signs everyone
+  out, and means re-entering the Google client secret and users re-enrolling 2FA.
+- `DATA_DIR` — where runtime data such as the generated secret lives (default `./data`).
 - Google sign-in needs **no** environment variables: configure it in **Super Admin → Settings**.
   Its redirect URI is `<NEXTAUTH_URL>/api/auth/callback/google`.
 
@@ -440,7 +446,10 @@ Copy-Item .env.docker.example .env.docker
 
 Open `.env.docker` and set:
 
-- `AUTH_SECRET` — a long random string. Generate one in PowerShell:
+- `AUTH_SECRET` — **optional.** Leave it empty and the container generates a strong secret on
+  first start, stored on the `db-data` volume (`/app/data/.auth-secret`), so it survives
+  rebuilds. `docker compose up` works even with no env file at all. To manage it yourself,
+  generate one in PowerShell:
 
   ```powershell
   $bytes = New-Object byte[](32)
@@ -998,7 +1007,7 @@ and all Vitest suites, and saves the report in `test-reports/`. Before deploying
 | --- | --- |
 | Type check (`tsc --noEmit`) | Pass |
 | Lint (`eslint src`) | Pass (0 errors, 1 pre-existing warning) |
-| Vitest | **45 passed, 0 failed** (5 files: unit 13, integration 15, security 17) |
+| Vitest | **48 passed, 0 failed** (6 files: unit 13, integration 15, security 20) |
 | Security check | **18 / 18 checks passed**, `npm audit`: 0 vulnerabilities |
 | Production build (`next build`) | Pass |
 
