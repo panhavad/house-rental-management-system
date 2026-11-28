@@ -1,6 +1,36 @@
 /** @type {import('next').NextConfig} */
 
 /**
+ * Public URL: links and redirects must use the domain the browser requested, never
+ * localhost or the container's address. Auth.js prefers AUTH_URL / NEXTAUTH_URL over
+ * the request headers, so an empty or loopback value (e.g. an old
+ * NEXTAUTH_URL=http://localhost:3000) is blanked here. Env changes made in this file
+ * are kept by Next.js when it later rebuilds process.env (a runtime delete would be
+ * undone and refilled from .env). Mirrors normalizePublicUrlEnv in src/lib/public-url.ts.
+ */
+function normalizePublicUrlEnv() {
+  const keys = ["AUTH_URL", "NEXTAUTH_URL"];
+  const usable = (value) => {
+    if (!value || !value.trim()) return false;
+    try {
+      const host = new URL(value.includes("://") ? value.trim() : `http://${value.trim()}`).hostname.toLowerCase();
+      return !(
+        ["localhost", "0.0.0.0", "[::1]", "::1"].includes(host) ||
+        host.startsWith("127.") ||
+        host.endsWith(".localhost")
+      );
+    } catch {
+      return false;
+    }
+  };
+  const real = (keys.map((key) => process.env[key]).find(usable) || "").trim();
+  for (const key of keys) {
+    if (process.env[key] !== undefined && !usable(process.env[key])) process.env[key] = real;
+  }
+}
+normalizePublicUrlEnv();
+
+/**
  * Hostnames allowed to invoke Server Actions.
  *
  * Next.js rejects a Server Action when the request's `Origin` doesn't match the

@@ -1,3 +1,5 @@
+// Must run before Auth.js reads AUTH_URL / NEXTAUTH_URL (drops empty/localhost values).
+import "@/lib/public-url";
 import NextAuth, { type NextAuthConfig, type Session } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";

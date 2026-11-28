@@ -399,8 +399,13 @@ ALLOW_SELF_SIGNUP="true"
   yourself (e.g. several servers sharing one database). Changing or deleting it signs everyone
   out, and means re-entering the Google client secret and users re-enrolling 2FA.
 - `DATA_DIR` — where runtime data such as the generated secret lives (default `./data`).
+- `NEXTAUTH_URL` — **optional.** Leave it unset: every link and redirect (sign-in, sign-out,
+  access redirects, QR codes, Google's redirect URI) uses the domain the browser requested, taken
+  from the tunnel's `Host` / `X-Forwarded-Host` and `X-Forwarded-Proto` headers. Empty and
+  localhost values (`http://localhost:3000`, `127.0.0.1`, `0.0.0.0`) are ignored, so an old value
+  can never send users to localhost. Set it only to force one canonical public URL.
 - Google sign-in needs **no** environment variables: configure it in **Super Admin → Settings**.
-  Its redirect URI is `<NEXTAUTH_URL>/api/auth/callback/google`.
+  Its redirect URI is `https://<your domain>/api/auth/callback/google` (shown on that page).
 
 ## Docker deployment
 
@@ -458,7 +463,8 @@ Open `.env.docker` and set:
   ```
 
   (or `openssl rand -base64 32`). It also encrypts stored secrets, so keep it stable.
-- `NEXTAUTH_URL` — the **public** https URL users type (e.g. `https://hrm.example.com`).
+- `NEXTAUTH_URL` — **optional; leave it empty.** The app then uses the domain each request
+  arrives on through your tunnel, so it never redirects to `localhost`.
 - `ALLOW_SELF_SIGNUP` — `false` (default) means only the administrator adds people; `true`
   lets people register their own workspace, pending the administrator's approval.
 
@@ -573,16 +579,21 @@ by signed-in users, are sent with `Cache-Control: private`, and support HTTP ran
 
 ### Running behind a tunnel or reverse proxy
 
-Set `NEXTAUTH_URL` to the **public** URL users actually type:
+Nothing needs configuring for the domain: the app uses whatever domain the browser requested
+(`Host` / `X-Forwarded-Host` and `X-Forwarded-Proto`, which Cloudflare Tunnel and other proxies
+forward). Redirects therefore always stay on your real domain, never `localhost` or the
+container's internal address (`http://0.0.0.0:80`). Leave `NEXTAUTH_URL` empty; localhost values
+are ignored. Set it only to force one canonical URL:
 
 ```ini
 NEXTAUTH_URL=https://hrm.example.com
 ```
 
 Next.js rejects a Server Action (any form submit, including file uploads) when the
-browser's `Origin` header doesn't match the `Host` the container sees. `NEXTAUTH_URL` is
-trusted automatically; if the app answers on more than one hostname, list the extras in
-`ALLOWED_ORIGINS` (comma-separated, read at startup):
+browser's `Origin` header doesn't match the `Host` the container sees. That works as long as the
+tunnel forwards the original `Host` (Cloudflare Tunnel does by default; don't set
+`httpHostHeader`). If a proxy rewrites `Host`, or the app answers on more than one hostname, list
+the public hostnames in `ALLOWED_ORIGINS` (comma-separated, read at startup):
 
 ```ini
 ALLOWED_ORIGINS=hrm.example.com,www.hrm.example.com
@@ -1015,7 +1026,7 @@ and all Vitest suites, and saves the report in `test-reports/`. Before deploying
 | --- | --- |
 | Type check (`tsc --noEmit`) | Pass |
 | Lint (`eslint src`) | Pass (0 errors, 1 pre-existing warning) |
-| Vitest | **49 passed, 0 failed** (6 files: unit 13, integration 15, security 21) |
+| Vitest | **55 passed, 0 failed** (7 files: unit 19, integration 15, security 21) |
 | Security check | **18 / 18 checks passed**, `npm audit`: 0 vulnerabilities |
 | Production build (`next build`) | Pass |
 

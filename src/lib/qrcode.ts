@@ -1,15 +1,14 @@
 import QRCode from "qrcode";
 import { headers } from "next/headers";
+import { publicOrigin } from "@/lib/public-url";
 
 /**
- * Builds an absolute URL for the current request's host, so QR codes work when
- * scanned from a phone on the same network (not just http://localhost).
+ * Builds an absolute URL on the domain the browser is using (honouring the
+ * tunnel's X-Forwarded-Host / -Proto), so printed QR codes open the real site
+ * when scanned from a phone, not http://localhost or the container's address.
  */
 export async function getRequestOrigin(): Promise<string> {
-  const h = await headers();
-  const host = h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}`;
+  return publicOrigin(await headers());
 }
 
 /** Deep link that opens the "record a utility reading" form pre-filled for a room. */

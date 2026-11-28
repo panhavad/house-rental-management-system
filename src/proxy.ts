@@ -1,6 +1,7 @@
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { auth } from "@/auth";
 import { readMaintenanceFlag } from "@/lib/maintenance-flag";
+import { publicUrl } from "@/lib/public-url";
 
 /**
  * The maintenance notice. Deliberately public: it is the one page that re-reads
@@ -45,7 +46,7 @@ const authProxy = auth(async (req) => {
   const isConsistentSession = !user || (user.role === "SUPER_ADMIN" ? !user.workspaceId : !!user.workspaceId);
 
   if (isLoggedIn && !isConsistentSession) {
-    const loginUrl = new URL("/login", req.nextUrl);
+    const loginUrl = publicUrl(req.headers, "/login", req.nextUrl);
     const response = NextResponse.redirect(loginUrl);
     for (const cookie of req.cookies.getAll()) {
       if (cookie.name.toLowerCase().includes("authjs") || cookie.name.toLowerCase().includes("next-auth")) {
@@ -59,10 +60,10 @@ const authProxy = auth(async (req) => {
   // code prompt. (Server-side guards enforce the same rule; this just routes.)
   if (user?.twoFactorPending) {
     if (pathname === TWO_FACTOR_PATH) return NextResponse.next();
-    return NextResponse.redirect(new URL(TWO_FACTOR_PATH, req.nextUrl));
+    return NextResponse.redirect(publicUrl(req.headers, TWO_FACTOR_PATH, req.nextUrl));
   }
   if (pathname === TWO_FACTOR_PATH) {
-    return NextResponse.redirect(new URL(isLoggedIn ? "/" : "/login", req.nextUrl));
+    return NextResponse.redirect(publicUrl(req.headers, isLoggedIn ? "/" : "/login", req.nextUrl));
   }
 
   // Platform-wide maintenance mode: everyone except the Super Admin is parked on
@@ -80,7 +81,7 @@ const authProxy = auth(async (req) => {
       // *external* one and tries to fetch it over the network, which fails.
       // `?from=` remembers the page they wanted so the notice can send them back
       // there once maintenance is over.
-      const maintenanceUrl = new URL(MAINTENANCE_PATH, req.nextUrl);
+      const maintenanceUrl = publicUrl(req.headers, MAINTENANCE_PATH, req.nextUrl);
       if (pathname !== "/") {
         maintenanceUrl.searchParams.set("from", pathname);
       }
@@ -90,7 +91,7 @@ const authProxy = auth(async (req) => {
 
   if (isPublicAuthPage) {
     if (isLoggedIn) {
-      return NextResponse.redirect(new URL("/", req.nextUrl));
+      return NextResponse.redirect(publicUrl(req.headers, "/", req.nextUrl));
     }
     return NextResponse.next();
   }
@@ -100,11 +101,11 @@ const authProxy = auth(async (req) => {
   }
 
   if (!isLoggedIn && pathname === "/") {
-    return NextResponse.redirect(new URL(LANDING_PATH, req.nextUrl));
+    return NextResponse.redirect(publicUrl(req.headers, LANDING_PATH, req.nextUrl));
   }
 
   if (!isLoggedIn && pathname !== MAINTENANCE_PATH) {
-    const loginUrl = new URL("/login", req.nextUrl);
+    const loginUrl = publicUrl(req.headers, "/login", req.nextUrl);
     loginUrl.searchParams.set("callbackUrl", pathname);
     return NextResponse.redirect(loginUrl);
   }

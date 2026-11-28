@@ -27,7 +27,9 @@ services:
       # keeps it in /app/data/.auth-secret on the db-data volume (see src/lib/auth-secret.ts).
       AUTH_SECRET: "${AUTH_SECRET:-}"
       DATA_DIR: "/app/data"
-      NEXTAUTH_URL: "${NEXTAUTH_URL:-http://localhost}"
+      # Optional. Leave empty and every link/redirect uses the domain the browser
+      # requested (the tunnel's Host / X-Forwarded-Host). A localhost value is ignored.
+      NEXTAUTH_URL: "${NEXTAUTH_URL:-}"
       ALLOW_SELF_SIGNUP: "${ALLOW_SELF_SIGNUP:-false}"
       # Uploaded files are stored here (a persistent volume) and served by the
       # app's /uploads route — deliberately NOT under public/, which Next.js only

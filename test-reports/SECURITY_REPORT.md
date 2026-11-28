@@ -1,13 +1,13 @@
 # Security report
 
 - **Result:** PASS
-- **Date:** 2026-11-28T09:27:18.442Z
+- **Date:** 2026-11-28T13:38:37.681Z
 - **Target:** http://localhost:3000
 
 | Area | Check | Result | Details |
 | --- | --- | --- | --- |
 | Dependencies | No high or critical advisories (all dependencies) | PASS | {"info":0,"low":0,"moderate":0,"high":0,"critical":0,"total":0} |
-| Tests | Security test suite (tests/security) | PASS | 20 passed (20) |
+| Tests | Security test suite (tests/security) | PASS | 21 passed (21) |
 | Live | X-Content-Type-Options: nosniff | PASS |  |
 | Live | Clickjacking protection (X-Frame-Options / frame-ancestors) | PASS |  |
 | Live | Referrer-Policy set | PASS | strict-origin-when-cross-origin |

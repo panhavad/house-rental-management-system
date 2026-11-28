@@ -8,15 +8,12 @@ import { ActionForm } from "@/components/ui/ActionForm";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { isSelfSignupEnabled } from "@/lib/config";
 import { saveGoogleSsoAction, saveLandingPageAction } from "@/app/super-admin/settings/actions";
+import { publicOrigin as originFromHeaders } from "@/lib/public-url";
 
 export const dynamic = "force-dynamic";
 
 async function publicOrigin(): Promise<string> {
-  if (process.env.NEXTAUTH_URL) return process.env.NEXTAUTH_URL.replace(/\/$/, "");
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? "http";
-  return `${proto}://${host}`;
+  return originFromHeaders(await headers());
 }
 
 function Toggle({ name, defaultChecked, label, testId }: { name: string; defaultChecked: boolean; label: string; testId?: string }) {

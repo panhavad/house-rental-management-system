@@ -1,17 +1,17 @@
 # Test report
 
 - **Result:** PASS
-- **Date:** 2026-11-28T13:08:06.276Z
-- **Commit:** `d7d106f` (with uncommitted changes)
+- **Date:** 2026-11-28T13:38:05.472Z
+- **Commit:** `a34a9e0` (with uncommitted changes)
 - **Node.js:** v26.13.0
 
 ## Summary
 
 | Check | Result | Details | Time (s) |
 | --- | --- | --- | --- |
-| Type check (`tsc --noEmit`) | PASS | no errors | 13.1 |
-| Lint (`eslint src`) | PASS | 0 errors, 1 warning(s) | 28.1 |
-| Tests (`vitest`) | PASS | 49 passed, 0 failed, 0 skipped | 18.6 |
+| Type check (`tsc --noEmit`) | PASS | no errors | 8.9 |
+| Lint (`eslint src`) | PASS | 0 errors, 1 warning(s) | 27.5 |
+| Tests (`vitest`) | PASS | 55 passed, 0 failed, 0 skipped | 13.3 |
 
 ## Test files
 
@@ -22,6 +22,7 @@
 | `tests/security/crypto-and-session.test.ts` | 7 | 0 |
 | `tests/security/policy.test.ts` | 11 | 0 |
 | `tests/unit/licensing-and-status.test.ts` | 8 | 0 |
+| `tests/unit/public-url.test.ts` | 6 | 0 |
 | `tests/unit/totp.test.ts` | 5 | 0 |
 
 ## Test cases
@@ -84,6 +85,15 @@
 - [pass] account restrictions flags pending approval before expiry
 - [pass] account restrictions flags expired accounts at and after the expiry instant
 - [pass] account restrictions treats accounts without an expiry date as active (backward compatible)
+
+### tests/unit/public-url.test.ts
+
+- [pass] public URL (deployments behind a tunnel) blanks empty and localhost NEXTAUTH_URL / AUTH_URL values (so .env cannot refill them)
+- [pass] public URL (deployments behind a tunnel) replaces a localhost AUTH_URL with the real NEXTAUTH_URL instead of shadowing it
+- [pass] public URL (deployments behind a tunnel) keeps a real public NEXTAUTH_URL
+- [pass] public URL (deployments behind a tunnel) uses the domain the browser requested, not the container address
+- [pass] public URL (deployments behind a tunnel) falls back to the Host header, and to the first value of chained proxy headers
+- [pass] public URL (deployments behind a tunnel) prefers an explicitly configured public URL
 
 ### tests/unit/totp.test.ts
 
